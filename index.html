@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自由革命防衛隊</title>
+<meta name="claude:search" content="頭の中の会議を国会に見立てたノベルゲームと、毎晩の記録帳。夜に今日の気持ちや連絡の有無を選ぶと、自由党と保守党の支持率が動き、議席、推移グラフ、カレンダーで見える。過去の夜は日記帳のように読み返せる。連絡したくなったときは、10分間ハトのポッポ議員のお世話をして過ごせる。討論をして法案をつくる物語も遊べる。青い自由党と赤い保守党が向き合う、金の装飾の古風な議場。Visual novel, inner parliament, daily check-in, mood tracker about letting go of a relationship.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Shippori+Mincho+B1:wght@800&display=swap">
+<style>
+:root{--bg:#14244a;--deep:#0c1733;--ink:#fbf3e2;--lib:#2a5cc4;--con:#b52a33;--paper:#f8eed9;--dark:#2a1d16;--gold:#e3bd62}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--bg);color:var(--ink);font:600 17px/1.7 "Klee One","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow:hidden}
+h1,h2,.big{font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800;line-height:1.15;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--dark)}
+[hidden]{display:none!important}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#hud{background:var(--deep);padding:8px max(16px,4vw) 10px}
+#hud nav{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#hud nav button{background:none;border:0;padding:4px 8px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+#hud nav button:disabled{opacity:.4;cursor:default}
+.tally{display:flex;justify-content:space-between;font-size:15px;font-weight:700}
+.bar{height:18px;border-radius:9px;background:var(--con);overflow:hidden;border:2px solid var(--gold)}
+.bar i{display:block;height:100%;background:var(--lib);transition:width .8s}
+#voice{margin:6px 0 0;font-size:14px;line-height:1.4}
+#scene{position:relative;overflow:hidden}
+#hall{position:absolute;inset:0;background:url(img/hall_b.webp) 50% 40%/cover}#hall.clear{background-image:url(img/hall.webp)}
+#who{position:absolute;inset:0;display:grid;justify-items:center;align-items:end}#who .big{grid-area:1/1;height:min(96%,100%);max-width:100%;object-fit:contain;object-position:50% 100%;align-self:end;position:absolute;bottom:0}
+#who .card{align-self:center;max-width:min(78%,440px);max-height:84%;border:6px solid var(--paper);outline:3px solid var(--gold);box-shadow:0 10px 30px #0009}
+#panel{background:var(--paper);color:var(--dark);border-top:5px double #a8813a;padding:14px max(16px,calc(50vw - 430px)) 18px;max-height:64vh;overflow-y:auto;position:relative}
+#name{display:inline-block;font-weight:700;font-size:15px;padding:2px 14px;border-radius:14px;background:var(--dark);color:#fff;margin-bottom:6px}
+#name.lib{background:var(--lib)}#name.con{background:var(--con)}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:6px}.head #name{margin:0}.head img{width:60px;height:60px;border-radius:50%;border:3px solid var(--gold);object-fit:cover}
+#say{display:block;width:100%;min-height:104px;text-align:left;background:none;border:0;padding:0 0 26px;position:relative;font-size:18px;white-space:pre-line}
+#say::after{content:"次へ ▶";position:absolute;right:0;bottom:0;font-size:14px;font-weight:700}
+.q{font-weight:700;font-size:18px;margin:0 0 4px}.hint{margin:0 0 10px;font-size:14px}
+.opts{display:grid;gap:8px}
+.opts.chips{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.opts button{background:#fff;border:2px solid var(--dark);border-radius:12px;padding:8px 14px;text-align:left;line-height:1.45}
+.opts button:hover{background:#fdf3d0}
+.opts button[aria-pressed=true]{background:var(--lib);color:#fff}
+.go{background:var(--dark);color:#fff;border:0;border-radius:24px;padding:8px 28px;font-weight:700;margin-top:12px}
+.go:disabled{opacity:.45;cursor:default}
+input[type=text],textarea{width:100%;font-size:17px;background:#fff;border:2px solid var(--dark);border-radius:12px;padding:10px 12px}
+textarea{min-height:96px;resize:vertical;display:block}
+input[type=range]{width:100%;height:44px;accent-color:#2a5cc4}
+.ends{display:flex;justify-content:space-between;font-size:14px}
+#title{height:100%;overflow-y:auto;display:grid;grid-template-rows:minmax(min(50vw,46vh),1fr) max-content max-content;background:var(--deep)}
+#title h1{height:100%}#title h1 img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+#title div{padding:20px max(16px,calc(50vw - 430px)) 26px}
+#title .lead{font-size:26px}
+#title p{margin:8px 0 0;max-width:42em}
+#title .go{background:var(--gold);color:var(--dark);font-size:18px;padding:10px 36px;margin-right:10px}
+#title .sub{background:none;border:0;text-decoration:underline;text-underline-offset:4px;margin-top:12px;padding:8px}
+#title small{display:block;font-size:14px;margin-top:10px}
+#law{height:100%;overflow-y:auto;background:var(--bg);padding:24px max(16px,calc(50vw - 380px)) 48px}
+#law article{outline:3px solid var(--gold);outline-offset:-10px;background:var(--paper);color:var(--dark);padding:clamp(20px,5vw,44px);position:relative}
+#law h2{font-size:clamp(28px,7vw,40px)}
+#law h3{margin:20px 0 2px;font-size:17px}
+#law p{margin:4px 0;overflow-wrap:anywhere}
+#law ul{margin:4px 0;padding-left:1.3em}
+.seal{float:right;margin:0 0 8px 12px;width:92px;height:92px;border:4px solid #c5372c;border-radius:50%;color:#b93227;display:grid;place-items:center;text-align:center;font-size:20px;transform:rotate(-10deg)}
+#law .tools{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+#law .tools button{margin:0;background:var(--gold);color:var(--dark)}
+#law .tools .plain{background:none;color:var(--ink);border:2px solid var(--ink)}
+dialog{border:0;border-radius:16px;background:var(--paper);color:var(--dark);width:min(620px,calc(100vw - 24px));max-height:86vh;padding:22px;overflow-y:auto}
+dialog::backdrop{background:#04181bcc}
+dialog h2{font-size:26px}dialog a{color:#8f241b;font-weight:700}
+dialog dl{margin:12px 0}dialog dt{font-weight:700;margin-top:12px}dialog dd{margin:0}
+#log p{margin:10px 0;white-space:pre-line}
+#night{height:100%;overflow-y:auto}
+#night header{background:var(--deep);display:flex;justify-content:space-between;padding:8px max(16px,calc(50vw - 480px))}
+#night header button,#nday button.txt{background:none;border:0;text-decoration:underline;text-underline-offset:4px;font-size:15px;padding:4px 8px}
+#night section{padding:24px max(16px,calc(50vw - 480px))}
+#night h2{font-size:24px;margin-bottom:10px}
+#nhero{padding:0!important;text-align:center;background:var(--deep)}
+#npic{display:block;width:100%;height:clamp(230px,42vh,400px);object-fit:cover}
+#nhero .in{padding:16px max(16px,calc(50vw - 480px)) 24px;border-top:5px double var(--gold)}
+#nhall{display:block;width:min(100%,520px);margin:auto}
+#nhall circle{transition:fill .9s}
+#nhero h1{font-size:clamp(30px,8vw,46px)}
+#nhero p{margin:6px 0 0}
+#nhero .tally{max-width:640px;margin:12px auto 4px;font-size:18px}#nhero .bar{max-width:640px;margin:auto}
+#ntoday{background:var(--paper);color:var(--dark)}
+#ntoday p{margin:0 0 4px;max-width:44em}
+#ntoday .go{margin-right:8px}#ntoday .alt{background:none;color:var(--dark);border:2px solid var(--dark)}
+#nchart{display:block;width:100%;height:220px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:32px}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px}
+#cal button{border:0;border-radius:8px;padding:4px 0;min-height:52px;line-height:1.3;font-size:14px;font-weight:700;color:var(--dark);background:var(--paper)}
+#cal button.l{background:#9fbef7}#cal button.c{background:#f2a19a}#cal button small{display:block;font-size:13px;font-weight:500}
+#cal i{font-style:normal;font-size:14px;min-height:52px;padding:4px 0;border:1px solid #ffffff40;border-radius:8px}#cal i.f{opacity:.35}
+#nday{margin-top:12px;overflow-wrap:anywhere}#nday p{margin:4px 0;white-space:pre-line}
+#ncount div{margin-bottom:12px}#ncount span{display:flex;justify-content:space-between}#ncount b{display:block;height:12px;border-radius:6px;min-width:3px}
+#diary{height:100%;overflow-y:auto}
+#diary header{background:var(--deep);display:flex;justify-content:space-between;padding:8px max(16px,calc(50vw - 380px))}
+#diary header button{background:none;border:0;text-decoration:underline;text-underline-offset:4px;font-size:15px;padding:4px 8px}
+#diary .in{padding:22px max(16px,calc(50vw - 380px)) 56px}
+#diary h1{font-size:clamp(30px,8vw,42px)}#diary h2{font-size:22px;margin:26px 0 10px}
+#dcount{margin:12px 0 0;font-size:15px}
+#diary article{background:var(--paper);color:var(--dark);padding:16px 18px;margin-bottom:12px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;overflow-wrap:anywhere}
+#diary article>img{width:56px;height:56px;border-radius:50%;border:3px solid #a8813a;object-fit:cover}
+#diary article p{margin:2px 0;font-size:15px}
+#diary article .memo{font-size:19px;white-space:pre-line;margin:8px 0}
+#diary article .day{font-size:18px}
+#diary article .bar{height:10px;margin:8px 0 2px;border-width:1px}
+#diary article button{background:none;border:0;padding:0;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+#dmore .go{background:var(--gold);color:var(--dark)}
+.go.sos,#title .go.sos{background:var(--con);color:#fff;border:2px solid var(--gold)}
+#nhero .sos{margin-top:18px;font-size:18px}
+#clock{float:right;font-size:14px;margin-left:12px;color:#6d5a48}
+.quest{margin:0 0 10px;font-size:19px}
+.care{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;max-width:640px}
+.care button,#ritems button{background:#fff;color:var(--dark);border:2px solid var(--gold);border-radius:22px;padding:6px 12px}
+#qdone{background:var(--lib);color:#fff}
+#panel details{margin-top:10px}#panel summary{cursor:pointer;padding:8px 0;font-size:15px}#panel textarea{margin-top:10px}
+.cage{display:block;width:100%;height:100%;touch-action:manipulation;cursor:pointer;user-select:none}
+#who .cage{position:absolute;inset:0}
+#room{height:100%;overflow-y:auto}#roomcage{height:clamp(280px,48vh,460px);overflow:hidden;border-bottom:5px double var(--gold)}
+#room header{background:var(--deep);display:flex;justify-content:space-between;padding:8px max(16px,calc(50vw - 380px))}
+#room header button{background:none;border:0;text-decoration:underline;text-underline-offset:4px;font-size:15px;padding:4px 8px}
+#room .in{padding:20px max(16px,calc(50vw - 380px)) 48px}#room h1{font-size:clamp(28px,8vw,40px)}#room h2{font-size:22px;margin:22px 0 4px}#room p{margin:8px 0;max-width:42em}
+#ritems{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:10px 0}
+#ritems button[aria-pressed=true]{background:var(--gold)}#ritems button:disabled{background:none;color:var(--ink);border-style:dashed;cursor:default}
+#panel blockquote{margin:0;padding:12px 16px;background:#fff;border:2px solid var(--gold)}
+#panel blockquote b{display:block;font-size:19px;white-space:pre-line;overflow-wrap:anywhere}#panel blockquote small{font-size:14px}
+#panel .txt{background:none;border:0;padding:0;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.word{display:block;overflow:hidden;background:var(--lib);color:#fff;border-block:2px solid var(--gold);padding:10px max(16px,calc(50vw - 480px));min-height:76px}
+.flow{display:flex;align-items:center;justify-content:center;gap:12px;animation:flow 2.4s cubic-bezier(.16,.8,.3,1) both}
+.flow img{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);object-fit:cover}
+.flow b{display:block;font:800 19px/1.45 "Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;text-wrap:balance}
+.word small,#title .word small{display:block;font-size:13px;margin:0;line-height:1.4}
+@keyframes flow{from{transform:translateX(100vw)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+@media(max-height:620px){#say{min-height:80px}#panel{max-height:70vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section id="title">
+  <h1><img src="img/title.webp" alt="自由革命防衛隊" width="1600" height="800"></h1>
+  <aside class="word" aria-label="今日の言葉"></aside>
+  <div>
+    <p class="lead big">逃げることは、負けじゃない。</p>
+    <p>離れたいのに、離れられない。あなたの頭の中の議会では、今夜も自由党と保守党が議論しています。あなたは自由党の新人議員。ヨナタン、ポッポ議員と一緒に、国民感情、つまりあなた自身の気持ちと向き合います。</p>
+    <button class="go" id="tonight">夜の議会へ</button><button class="go sos" id="sos1">今、連絡したくなった</button><button class="sub" id="start">離縁法案をつくる（約10分の物語）</button><button class="sub helpbtn" id="help0">相談窓口を見る</button>
+    <small id="keep">「夜の議会」の記録と、「緊急議会」を開いた日時、気持ち、結果は、このページのあなた専用の領域に保存されます。ポッポのお世話の記録も同じ場所に入ります。緊急議会の下書きと、法案づくりで入力した内容は保存されず、閉じると消えます。医療や専門相談の代わりになるものではありません。</small>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <header id="hud">
+    <nav><button id="back">ひとつ戻る</button><span><button id="logbtn">議事録</button><button class="helpbtn" id="help1">相談窓口</button></span></nav>
+    <div class="tally"><span id="lp"></span><span>国民感情</span><span id="cp"></span></div>
+    <div class="bar"><i id="fill"></i></div>
+    <p id="voice"></p>
+  </header>
+  <div id="scene"><div id="hall"></div><div id="who" aria-hidden="true"></div></div>
+  <section id="panel" aria-live="polite"></section>
+</main>
+
+<section id="law" hidden></section>
+
+<main id="night" hidden>
+  <header><button id="nhome">表紙へ</button><button class="helpbtn" id="help2">相談窓口</button></header>
+  <aside class="word" aria-label="今日の言葉"></aside>
+  <section id="nhero">
+    <img id="npic" src="img/hall.webp" alt="">
+    <div class="in"><h1 id="nlead"></h1><p id="nsub"></p>
+    <div class="tally"><span id="nl"></span><span id="nc"></span></div><div class="bar"><i id="nfill"></i></div>
+    <button class="go sos" id="sos2">今、連絡したくなった</button><p id="nsos"></p></div>
+  </section>
+  <section id="ntoday" aria-live="polite"></section>
+  <section class="two"><div><h2>議席</h2><svg id="nhall" viewBox="24 40 752 360" role="img" aria-label="現在の議席"></svg></div><div><h2>支持率の推移</h2><svg id="nchart" role="img" aria-label="直近30日の支持率の推移"></svg></div></section>
+  <section class="two">
+    <div><h2>登院カレンダー</h2><div id="cal"></div><div id="nday" aria-live="polite"></div></div>
+    <div><h2>直近30日の集計</h2><div id="ncount"></div>
+      <p class="hint">復縁したい日は保守党へ8、離縁して正解と思えた日は自由党へ8、自分から連絡した日は保守党へ6ポイント動きます。相手からの連絡は、受けたときの気持ちで動きます。登院しない日は動きません。</p>
+      <div id="nwipe"></div></div>
+  </section>
+</main>
+
+<main id="diary" hidden>
+  <header><button id="dback">今夜の議会へ</button><button class="helpbtn" id="help3">相談窓口</button></header>
+  <div class="in">
+    <h1>これまでの議事録</h1>
+    <p id="dcount" role="status"></p>
+    <div id="dlist"></div><div id="dmore"></div>
+  </div>
+</main>
+
+<main id="room" hidden>
+  <header><button id="rback">夜の議会へ</button><button class="helpbtn" id="help4">相談窓口</button></header>
+  <div id="roomcage"></div>
+  <div class="in">
+    <h1>ポッポの部屋</h1>
+    <p>ケージの中を押すと、そこにパンくずが落ちます。ポッポを押すと、なでられます。扉はいつも開いているので、ときどき勝手に散歩へ行きます。</p>
+    <div class="care"><button id="rfeed">パンくず</button><button id="rpat">なでる</button></div>
+    <p id="rnews" role="status"></p>
+    <h2>おくりもの</h2><p id="rnext"></p><div id="ritems"></div><p id="rerr" role="status"></p>
+    <p class="hint">届いたものは、押すと飾ったりしまったりできます。お世話を休んでも、ポッポは元気です。</p>
+  </div>
+</main>
+
+<dialog id="help" aria-labelledby="ht">
+  <h2 id="ht">相談窓口（日本）</h2>
+  <p>暴力や脅し、監視があるときは、離れる前後に危険が高まることがあります。相手に告げる前に、窓口と安全な順番を考えてください。</p>
+  <dl>
+    <dt>今、危険があるとき</dt><dd>警察 <a href="tel:110">110</a></dd>
+    <dt>配偶者や恋人からの暴力・束縛</dt><dd>DV相談ナビ <a href="tel:%238008">#8008</a><br>DV相談プラス <a href="tel:0120279889">0120-279-889</a></dd>
+    <dt>つきまといなど、警察への相談</dt><dd>警察相談専用電話 <a href="tel:%239110">#9110</a></dd>
+    <dt>18歳未満で、家のことがつらいとき</dt><dd>児童相談所 <a href="tel:189">189</a></dd>
+    <dt>どんな悩みでも</dt><dd>よりそいホットライン <a href="tel:0120279338">0120-279-338</a></dd>
+    <dt>気持ちが沈む、消えたいと感じるとき</dt><dd>こころの健康相談統一ダイヤル <a href="tel:0570064556">0570-064-556</a></dd>
+  </dl>
+  <p class="hint">受付時間は窓口によって異なり、変更されることがあります。通話履歴を見られる心配があるときは、別の電話を使う方法もあります。</p>
+  <button class="go" data-close>閉じる</button>
+</dialog>
+<dialog id="logd" aria-labelledby="lt"><h2 id="lt">議事録</h2><div id="log"></div><button class="go" data-close>閉じる</button></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+let S={i:-1,a:{}};
+
+/* ---------- 登場人物。ic は台詞の横の表情、big は立ち絵、card は額入りの絵 ---------- */
+const C={
+ yo:{n:'自由党　ヨナタン',p:'lib',big:{s:'jonathan',p:'jonathan'},card:{'':'jonathan_n'},ic:{n:'j_n',s:'j_s',w:'j_w',a:'j_a',p:'j_p'}},
+ mi:{n:'保守党　ミリアム',p:'con',big:{a:'miriam',w:'miriam',n:'miriam'},card:{'':'miriam_s'},ic:{n:'m_n',s:'m_s'}},
+ mb:{n:'自由党　ミリアム',p:'lib',big:{},card:{'':'blue'},ic:{'':'m_b'}},
+ po:{n:'自由党　ポッポ議員',p:'lib',big:{},card:{'':'poppo',s:'poppo_big',m:'mail',z:'sleep'},ic:{'':'p_n'}},
+ gi:{n:'議長',p:''}
+};
+const src=n=>'img/'+n+'.webp';
+function sprite(k,e){
+ const c=C[k];if(!c.card)return'';
+ return c.big[e]?`<img class="big" src="${src(c.big[e])}" alt="">`:`<img class="card" src="${src(c.card[e]||c.card[''])}" alt="">`;
+}
+
+/* ---------- 引き止める気持ち（保守党の議員） ---------- */
+const F={
+ guilt:{l:'罪悪感がある',b:'誕生日くらい祝ってもよくないですか法案',claim:'お世話になった{n}を、お祝いもしないなんて……！　そんなの、ひどい人みたいじゃないですか……！？',
+  A:['感謝していることと、離れることは両立します。','両立……。ありがとうの気持ちは、持ったままでいいんですか……？'],
+  B:['罪悪感なんて、感じるほうがおかしい！','お、おかしいって言われました……！　国民の皆さん、私たちの気持ち、いらないそうです……！'],
+  C:['確かに、ひどいことかもしれません……。','で、ですよね！？　……あれ。でも、どうしてそんなに苦しそうなんですか……？'],
+  r:'私、あなたに「優しい人」でいてほしかっただけなんです……。'},
+ lonely:{l:'ひとりになるのが怖い',b:'友人関係移行法案',claim:'全部なくなったら、ひとりぼっちです……！　せめてお友達なら、さびしくないですよね……！？',
+  A:['さびしさは来ると思う。だから先に、頼れる場所を増やす仕組みをつくりたい。','さびしくならない、とは言わないんですね……。それなら、少し信じられます。'],
+  B:['ひとりなんて、全然平気です！','今、声が震えてましたよ……！？　強がりは、国民にばれちゃうんです……！'],
+  C:['今はまだ、さびしさに勝てません。','……私もです。勝たなくても、連れて歩けばいいのかもしれませんね。'],
+  r:'あなたが凍えないように、ずっと見張っていたつもりだったんです……。'},
+ care:{l:'相手が心配',b:'対話再開法案',claim:'{n}は今ごろ、ひとりで困っているかもしれません……！　放っておくなんて、本当にそれでいいんですか……！？',
+  A:['心配はする。でも、{n}の人生の担当は、{n}です。','担当は、ご本人……。じゃあ私、ずっと担当外の書類を抱えていたんですか……？'],
+  B:['{n}がどうなろうと、知ったことではない！','そ、それ、本心ですか……！？　心配する気持ちまで、消さなくてもいいのに……！'],
+  C:['私が支えないと、やっぱり……。','そうですよ！　……あの。でも、あなたのことは、誰が支えているんですか……？'],
+  r:'誰かの役に立っていれば、ここにいていいって、思えたんです……。'},
+ memory:{l:'楽しい思い出がある',b:'一度だけ会おう法案',claim:'楽しかった日も、ありましたよね……！　一度だけ会えば、きっとあの頃に戻れるかもしれないじゃないですか……！',
+  A:['思い出は本物でした。持ったまま、今の話をさせてください。','持ったまま、でいいんですか……？　捨てろって言われると思ってました……。'],
+  B:['あんなもの、全部うそだったんです！','全部……？　じゃあ、あの日笑っていた私たちも、うそなんですか……？'],
+  C:['また、あの頃に戻れるかもしれない……。','で、ですよね！　……あれ？　この写真、最近の日付のものが、一枚もない……。'],
+  r:'幸せだった証拠を、なくしたくなかっただけなんです……。'},
+ fear:{l:'相手の反応が怖い',b:'既読だけなら連絡ではない法案',claim:'無視なんてしたら、{n}に何を言われるか……！　よ、読むだけなら連絡じゃないですよね？　ね……！？',
+  A:['その警戒は大事です。安全な順番と味方を、先に用意しましょう。','き、聞いてくれるんですか……？　いつも「気にしすぎ」で片づけられるのに……。'],
+  B:['怖がっていたら、何もできません！','ほ、ほら、また無視しました……！　怖いものは怖いんです……！'],
+  C:['怖いので、今日は動けません。','動けない日があっても、いいと思います……。準備だけなら、こっそりできますし。'],
+  r:'止めたかったんじゃなくて、怖いって、聞いてほしかったんです……。'},
+ self:{l:'自分が悪い気がする',b:'最後に一通だけ送って終わりにしませんか法案',claim:'悪いのは、こっちかもしれません……！　最後に一通だけ、ちゃんと謝れば、全部うまく終わるはずです……！',
+  A:['直したい所はあります。でも、ふたりの関係を、私ひとりの責任にはしません。','ひとりの責任じゃ、ない……。あれ、謝罪文の残り半分が、白紙になっちゃいました。'],
+  B:['悪いのは、全部{n}のほうだ！','ぜ、全部……！？　言い切られると、逆に眠れなくなりませんか……？'],
+  C:['私がもっと頑張れば……。','……それ、もう四百通目の下書きです。いつまで書けば、終わるんでしょう……？'],
+  r:'自分のせいなら、自分で何とかできる。そう思うほうが、楽だったんです……。'}
+};
+const BILLS=['care','memory','lonely','guilt','fear','self'].map(k=>F[k].b);
+const VOTE={no:'否決します',hold:'今日は、決めずに置いておきます',shut:'今日は聞きたくありません'};
+const BODY=[['胃や胸が重い',4],['どっと疲れる',4],['顔色をうかがっている',4],['自分が小さくなった気がする',4],['連絡が来ると身構える',4],['ほっとする',-3],['楽しいと感じる',-3],['よくわからない',1]];
+const REL={family:'家族',lover:'恋人・元恋人',friend:'友人'};
+const SCOPE={cut:'連絡も、会うこともやめる',less:'連絡と会う回数を減らす',inner:'つながりは残し、心の中で線を引く',wait:'まだ決めない。決めないことを、自分で選ぶ'};
+const RULES=['返信は、すぐにしなくていい','断る理由を、説明しきらなくていい','会う時間の終わりを、先に決めていい','相手のSNSを見ない日をつくる','相手の機嫌を、自分の担当にしない','つらい日は、信頼できる人に話す','思い出して泣いても、違反にしない'];
+const STEP=['通知をひとつ切る','味方になってくれそうな人を、ひとり思い浮かべる','断りの言葉を、メモに一文だけ書く','今日は何もせず、早く寝る'];
+const STEPSAFE=['相談窓口をひとつ、安全な方法で控える','信頼できる人に、状況を一言だけ伝える','相手に知られずに連絡できる手段を考える','今日は何もせず、早く寝る'];
+
+/* ---------- 台本：答えから毎回組み立てる。d は国民感情の増減 ---------- */
+const nm=()=>(S.a.name||'').trim()||'あの人';
+const careful=()=>S.a.safe&&S.a.safe!='no';
+const T=t=>t.replaceAll('{n}',nm());
+const V=(w,e,t,d=0)=>({w,e,t:T(t),d});
+function script(){
+ const a=S.a,o=[];
+ const p=(...x)=>o.push(...x);
+ p(V('yo','s','今日も、よく来たね。それだけで十分すごいよ。僕はヨナタン。自由党で、新人議員のサポート役をしています。'),
+   V('po','n','ポッ！　ポッポ議員だポッ。どんな気持ちも、ここにいていいポッ！'),
+   V('yo','n','ここは、君の頭の中の議会。離れたい気持ちの「自由党」と、引き止める気持ちの「保守党」が、毎晩のように議論しているんだ。'),
+   {k:'one',id:'rel',w:'yo',e:'n',q:'今回の議題は、誰との縁ですか？',o:Object.entries(REL)},
+   {k:'input',id:'name',w:'yo',e:'n',q:'議場では、その人を何と呼びますか？',h:'あだ名や仮名で大丈夫です。空欄なら「あの人」と呼びます。',max:12},
+   {k:'one',id:'safe',w:'yo',e:'a',q:T('大事な確認です。{n}から、暴力や脅し、監視や強い束縛を受けていますか？'),o:[['no','受けていない'],['yes','受けている'],['unsure','わからない・答えたくない']]});
+ if(careful())p(V('yo','a','教えてくれてありがとう。それなら、いちばん大事なのは勢いより安全だ。ひとりで{n}に告げに行かなくていい。'),
+   V('yo','n','画面の上に、いつでも「相談窓口」がある。今日は気持ちの整理だけにしよう。怖くなったら、途中でやめて大丈夫。'));
+ p({k:'multi',id:'fears',w:'yo',e:'n',q:'離れようとすると、どんな気持ちに引き止められますか？',h:'選んだ気持ちを、保守党のミリアムが法案にして持ってきます。1つから3つまで。',min:1,max:3,o:Object.entries(F).map(([k,f])=>[k,f.l])},
+   {k:'range',id:'start',w:'yo',e:'n',q:'今の国民感情を調べます。離れたい気持ちは、どのくらいですか？',l:'引き止める気持ちが強い',r:'離れたい気持ちが強い'},
+   V('yo','s','集計が出たよ。上のゲージが国民感情。国民っていうのは、君の感情そのもの。最後の採決で半分を超えれば、「離縁法案」は成立だ。'),
+   V('yo','n','ひとつだけ。保守党のミリアムは、悪い人じゃない。心配で走り回っているだけなんだ。言い負かすより、聞いたうえで境界を引こう。'),
+   V('gi','n','静粛に。これより「離縁法案」の審議を始めます。議題は、{n}との距離について。'));
+ const fs=(a.fears||[]);
+ fs.forEach((k,j)=>{
+  const f=F[k],id='d_'+k,ks=[['B','A','C'],['A','C','B'],['C','B','A']][j%3];
+  p(V('mi','a',(j?'ま、まだあります……！':'い、異議あり……！')+'「'+f.b+'」を提出します……！'),V('mi','w',f.claim),
+    {k:'one',id,w:'mi',e:'n',q:'どう答弁しますか？',o:ks.map(x=>[x,T(f[x][0])])});
+  const r=a[id];if(!r)return;
+  p(V('mi',{A:'n',B:'a',C:'w'}[r],f[r][1],{A:12,B:-5,C:4}[r]));
+  if(r=='B')p(V('yo','w','勢いはよかった。でも、気持ちは言い負かしても消えないんだ。むしろ声が大きくなる。……ミリアム、まだ何か言いたそうだよ。'));
+  p(V('mi','s',f.r,2));
+ });
+ p(V('gi','n','ここで証人をお呼びします。証人は、あなたの「からだ」です。'),
+   {k:'multi',id:'body',w:'yo',e:'n',q:T('{n}と会ったあとや、連絡したあと、からだはどう感じていますか？'),h:'良い証言も、つらい証言も、そのまま記録します。いくつでも。',min:1,max:8,o:BODY.map((b,i)=>[i,b[0]])});
+ if(a.body?.length){
+  const good=a.body.some(i=>BODY[i][1]<0),bad=a.body.some(i=>BODY[i][1]>3),d=Math.max(-6,Math.min(14,a.body.reduce((s,i)=>s+BODY[i][1],0)));
+  p(V('gi','n','証言を記録しました。「'+a.body.map(i=>BODY[i][0]).join('」「')+'」。',d),
+    V('yo',bad?'a':'n',good&&bad?'良い時間も、苦しい時間も、どちらも本当。片方があるからといって、もう片方が取り消されるわけじゃない。':bad?'からだは演説をしないから、つい聞き逃す。でも、ずっと証言してくれていたんだね。':good?'つらさだけじゃないんだね。それも大切な証言だ。離れるかどうかも、離れ方も、君が選べる。':'わからない、も立派な証言だよ。急いで名前をつけなくていい。'));
+ }
+ p(V('mi','w','だって……本当にそれでいいんですか！？　あとで後悔しませんか……！？　今までだって、耐えてこられたじゃないですか……！'),
+   {k:'one',id:'boss',w:'mi',e:'n',q:'ミリアムの最後の訴えに、何と返しますか？',o:[['C','変わるのは、正直に言うと怖いです。'],['A','耐えられることと、耐えていいことは、違います。'],['B','もう、あなたの心配は要りません！']]});
+ const b=a.boss;if(!b)return o;
+ p({A:V('mi','n','……耐えられた日ばかり数えて、耐えなくてよかった日を、数えていませんでした。',12),B:V('mi','a','い、要らない……！？　心配することは、悪いことじゃない……ですよね……？',-4),C:V('mi','n','……私もです。怖いから、ずっと同じ法案ばかり、書いていたんです。',7)}[b],
+   V('mi','s','みんなが幸せになれる方法、まだあるかもしれないって、今も思ってます。……でも、その「みんな」に、あなたも入っていないと、だめですよね。',2),
+   {k:'area',id:'speech',w:'yo',e:'n',q:'国民に向けて、最後の演説を。あなたは、本当はどうしたいですか？',h:'一言でも、書かなくても大丈夫です。',ph:'例：もう、顔色を見て過ごしたくない'},
+   (a.speech||'').trim()?V('po','m','今の言葉、国民のみんなにちゃんと届けたポッ！',6):V('yo','n','言葉にならない演説もあるよ。黙って壇上に立った君を、国民はちゃんと見ていた。',3),
+   V('yo','n','じゃあ、法案の中身を決めよう。意思の力に頼らず、仕組みで守る。全部を断ち切ることだけが、離縁じゃないからね。'),
+   {k:'one',id:'scope',w:'yo',e:'n',q:T('第一条。{n}との距離を、どうしますか？'),o:Object.entries(SCOPE)},
+   {k:'multi',id:'rules',w:'yo',e:'n',q:'第二条。これから自分に許すことは？',h:'1つから3つまで。',min:1,max:3,o:RULES.map((r,i)=>[i,r])},
+   {k:'one',id:'step',w:'yo',e:'n',q:'第三条。最初の、小さな一歩は？',o:(careful()?STEPSAFE:STEP).map((r,i)=>[i,r])},
+   V('gi','n','討論を終わります。これより採決に入ります。賛成の議員は、ご起立ください。'));
+ const s=mood(o,o.length-1),y=yes(s),ok=s>=50;
+ p(V('gi','n',`投票総数60。賛成${y}、反対${60-y}。`+(ok?'よって、本法案は可決されました！':'よって、本法案は継続審議とします。')));
+ if(ok)p(V('po','s','やったポッ！　小さな一羽と、大きな一歩だポッ！'),
+   V('mi','n','ま、負けました……。でも私、また心配になったら、法案を出しに来ますからね……！'),
+   V('yo','s','来たら、また一緒に聞こう。明日さびしくなっても、法案が無効になったわけじゃない。逃げることは、負けじゃないよ。'));
+ else p(V('yo','n','否決じゃないよ。国民が「もう少し話したい」と言っているだけ。離れられない君が、弱いわけじゃない。'),
+   V('mi','s','今日は、話を聞いてくれて……ありがとうございました。'),
+   V('po','n','つらい日も、かなしい日も、いっしょに、ゆっくりいくポッ。'));
+ p({k:'area',id:'letter',w:'po',e:'m',q:T('{n}へ言えなかった言葉があれば、ポッポ議員に預けていきませんか？'),h:'相手には届けません。空欄でも進めます。',ph:'言えなかったこと、言いたかったこと'},
+   {k:'law'});
+ return o;
+}
+const yes=s=>{const y=Math.round(s*.6);return s>=50?Math.max(31,y):Math.min(29,y)};
+function mood(ns,i){let s=S.v=='sos'?support():S.v=='session'?support(S.day):20+(S.a.start??4)*2.5;for(let j=0;j<=i&&j<ns.length;j++)s+=ns[j].d||0;return Math.round(Math.max(8,Math.min(92,s)))}
+function voice(s){return s<30?'「変わるのは、まだこわい」':s<42?'「離れたい。でも、言い出せない」':s<50?'「少しだけ、息がしやすい気がする」':s<65?'「自分のことを、考えてもいいのかも」':'「自分の時間を、取り戻したい」'}
+
+/* ---------- 夜の議会：1日1件の記録 ---------- */
+const DAY={back:['復縁したいと思った',-8],good:['離縁して正解だったと思った',8],self:['自分から連絡してしまった',-6],they:['相手から一方的に連絡がきた',0],quiet:['どれもない、静かな一日だった',0]};
+const FEEL={sway:['心が揺れた',-4],glad:['離れていてよかったと思った',4],none:['何も感じなかった、または見ていない',0]};
+let R={},ready=false,col=null,msg='',saved='',queue=Promise.resolve(),pick='';
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const day=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+const shift=(k,n)=>{const d=day(k);d.setDate(d.getDate()+n);return key(d)};
+const jp=k=>{const d=day(k);return`${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`};
+/* 夜は18時から翌4時まで。0時を過ぎても、4時までは前の日として扱う */
+function clock(){const d=new Date(),h=d.getHours();if(h<4)d.setDate(d.getDate()-1);return{k:key(d),open:h>=18||h<4}}
+const lean=r=>(r.c||[]).reduce((s,c)=>s+(DAY[c]?.[1]||0),0)+((r.c||[]).includes('they')?FEEL[r.f]?.[1]||0:0);
+function series(before){let s=50;return Object.keys(R).sort().filter(k=>!before||k<before).map(k=>({k,s:s=Math.max(8,Math.min(92,s+lean(R[k])))}))}
+const support=b=>series(b).at(-1)?.s??50;
+const rec=()=>({c:S.n.c||[],f:(S.n.c||[]).includes('they')?S.n.f||'none':'',m:(S.n.m||'').trim(),v:S.n.v||''});
+function nightly(){
+ const n=S.n,o=[],c=n.c||[],h=k=>c.includes(k),q=(w,e,t)=>o.push({w,e,t,d:0}),p=(w,e,t,d=0)=>o.push({w,e,t,d,sv:1}),odd=day(S.day).getDate()%2;
+ const num=Object.keys(R).filter(k=>k<S.day).length+1;
+ q('yo','s',`${jp(S.day)}。今日も、よく来たね。${num}日目の議会を始めよう。`);
+ o.push({k:'multi',id:'c',w:'yo',e:'n',q:'今日は、どんな一日でしたか？',h:'当てはまるものを、すべて選んでください。',min:1,max:4,x:'quiet',o:Object.entries(DAY).map(([k,v])=>[k,v[0]])});
+ if(h('they'))o.push({k:'one',id:'f',w:'yo',e:'n',q:'相手から連絡がきて、どう感じましたか？',o:Object.entries(FEEL).map(([k,v])=>[k,v[0]])});
+ o.push({k:'area',id:'m',w:'yo',e:'n',q:'議事録に、ひとこと残しますか？',h:'空欄でも大丈夫です。',ph:'例：夜になると、連絡したくなる'});
+ /* ミリアムの物語：通算の登院日数で進む */
+ const scene=SC[num],bill=!scene&&hasBill(num);
+ if(bill){
+  q('mi','a',(num<150?'い、今こそ……！':'え、ええと、念のため……。')+'「'+BILLS[num%BILLS.length]+'」を提出します……！');
+  o.push({k:'one',id:'v',w:'mi',e:'n',q:'この法案を、どうしますか？',o:Object.entries(VOTE)});
+  if(n.v=='no')p('mi','a','うう……。わかりました。でも、心配になったら、また持ってきますからね……！');
+  if(n.v=='hold')p('mi','n','は、はい……！　急がなくて、大丈夫ですから……。'),p('yo','n','決めないのも、ひとつの答えだよ。今夜は、何も送らなくていい。');
+  if(n.v=='shut')p('mi','n','……はい。今日は、しまっておきます。おやすみ前に、ごめんなさい。');
+ }else if(!scene&&num<365)p('mi','n','……今日は、法案は、ありません。');
+ if(scene)for(const x of scene()){
+  if(Array.isArray(x)){p(...x);continue}
+  o.push({k:'one',id:'s',w:o.at(-1).w,e:o.at(-1).e,q:x.q,o:x.o.map((y,i)=>[i,y[0]])});
+  if(n.s==null)return o;
+  for(const y of x.o[n.s]?.[1]||[])p(...y);
+ }
+ if(num==150)p('yo','a','150日か。これだけは言わせて。一番同情すべき人は、縁を切った相手じゃない。君自身だ。');
+ if(num>=300&&num<365&&num%5==0)p('mi','w','「最近のお前、自由党寄りじゃないか」って、言われちゃって……。そ、そんなこと、ありません……！'),p('yo','n','……あとは、本人が決めることだから。');
+ if(num==365)p('gi','n','議員各位にご報告します。保守党ミリアム議員、離党。'),p('mb','s','……な、なんですか？　これからは、心配する相手の選択を、尊重できるようになりたいんです。'),p('yo','p','ようこそ、自由党へ。これから一緒に、もっと良い仕組みを作っていこう。');
+ if(num>365&&num%3==0)p('mb','s','今日の議題は、「あなたがちゃんと休む法案」です。……こ、これは賛成してくださいね？');
+ if(h('back')&&h('good'))p('yo','n','復縁したい気持ちと、離れてよかった気持ち。矛盾じゃない。どちらの票も本物だよ。');
+ else if(h('back'))odd?p('po','n','さびしい日は、羽をふくらませて、あったかくするポッ。どんな気持ちも、ここにいていいポッ。',-8):p('yo','n','戻りたくなる日もあるよ。戻りたいと思うことと、戻ることは、別の議案だ。',-8);
+ else if(h('good'))odd?p('po','s','自由党に票が入ったポッ！　今日の気持ち、揺れた夜に読み返すポッ！',8):p('yo','s','そう思えたんだね。その一言は、未来の君を支える記録になるよ。',8);
+ if(h('self'))p('yo','n','そっか、連絡したんだね。責めないよ。君の意思が弱いんじゃない。仕組みが足りなかっただけだ。',-6),p('yo','a','次は、連絡の前に一手間はさもう。通知を切る。連絡先を見えない場所に移す。ひとつだけでいい。一緒に仕組みを考えよう。');
+ if(h('they')){const f=n.f||'none';p('yo',{sway:'w',glad:'s',none:'n'}[f],{sway:'急に来たら、揺れるよね。揺れたのは、君が弱いからじゃない。',glad:'離れた場所から見られたんだね。境界が、ちゃんと君を守っている。',none:'何も感じない日も、見ないでおく日も、そのまま記録しておくよ。'}[f],FEEL[f][1]);
+  p('yo','a','相手からの連絡は、君の責任じゃない。返事をする義務もない。怖い、しつこいと感じるなら、日時を控えて、上の「相談窓口」を頼って。')}
+ if(h('quiet'))p('po','z','すやすや……。平穏な一日だったポッ……。');
+ const s=Math.max(8,Math.min(92,support(S.day)+lean(rec())));
+ p('gi','n',(s==50?'現在、両党の支持は並んでいます。':`現在の支持率は、自由党${s}%、保守党${100-s}%。${s>50?'自由党':'保守党'}に寄っています。`)+'本日はこれにて散会。');
+ p('yo','s','今日も、きっとよくやったよ。おやすみ。明日も、行こう。');
+ o.push({k:'end',w:'yo',e:'s'});
+ return o;
+}
+const nodes=()=>S.v=='sos'?sosScript():S.v=='session'?nightly():script();
+const ans=()=>S.v=='sos'?S.e:S.v=='session'?S.n:S.a;
+function persist(){
+ const k=S.day,r=rec(),j=k+JSON.stringify(r);if(j==saved)return;saved=j;R[k]=r;
+ if(col)queue=queue.then(()=>col.doc(k).set({...r,at:Date.now()})).then(()=>{msg='';refresh()},()=>{saved='';msg='保存できませんでした。通信を確認して、もう一度お試しください。';R[k]=r;refresh()});
+}
+function openDay(k){const r=R[k];S.from=S.v=='diary'?'diary':'night';S.top=$('diary').scrollTop;S.v='session';S.i=0;S.day=k;S.n=r?{c:[...r.c],f:r.f||undefined,m:r.m||'',v:r.v||undefined}:{};saved=r?k+JSON.stringify(rec()):'';render()}
+function refresh(){if(S.v=='night')night();else if(S.v=='diary')diary();else if(S.v=='room')room()}
+function night(){
+ const t=clock(),all=series(),s=all.at(-1)?.s??50,N=all.length,y=Math.round(s*.6),b=(id,x,f,c='go')=>el('button',{id,className:c,textContent:x,onclick:f});
+ $('nlead').textContent=!N?'まだ、支持政党なし':s==50?'両党の支持が並んでいます':(s>50?'自由党':'保守党')+(Math.abs(s-50)<8?'が、わずかに優勢':'が優勢');
+ $('nsub').textContent=N?`通算${N}日登院。`+(s<50?'ポッポ議員は無事です。帽子を直して、明日も登院するそうです。':s>50?'議事堂の前に、自由党の旗がひるがえっています。':''):'最初の登院から、支持率が動きはじめます。';
+ $('nl').textContent=`自由 ${s}%`;$('nc').textContent=`保守 ${100-s}%`;$('nfill').style.width=s+'%';
+ ndots.forEach((d,i)=>d.setAttribute('fill',SEATS[i].o<y?'#3f78ea':'#cf3a43'));
+ const pic=!N||s==50?'hall':s>50?'rally':'down';if(!$('npic').src.endsWith(src(pic)))$('npic').src=src(pic);$('npic').style.objectPosition='50% '+{hall:30,rally:78,down:62}[pic]+'%';
+ const K=kept(),nx=STEPS.find(x=>x>N);$('nsos').textContent='緊急議会は、昼でも夜でも開けます。'+(K?`送らずに過ごせた回数、${K}回。`:'');
+ const box=$('ntoday'),prev=shift(t.k,-1),P=x=>el('p',{textContent:x});box.replaceChildren();
+ if(msg)box.append(P(msg));
+ if(!ready)box.append(P('記録を読み込んでいます……'));
+ else{
+  if(!col)box.append(P('この表示では記録を保存できません。Claudeにログインして開くと、毎晩の記録が残ります。今はお試しとして動きます。'));
+  if(msg&&S.day&&R[S.day])box.append(b('retry','もう一度保存する',()=>{const r=R[S.day];S.n={c:[...r.c],f:r.f,m:r.m,v:r.v};saved='';persist();msg='保存しています……';night()}));
+  if(t.open)R[t.k]?box.append(el('h2',{textContent:'今夜の登院は済んでいます'}),P(R[t.k].c.map(c=>DAY[c]?.[0]).join('、')),b('redo','今夜の記録を訂正する',()=>openDay(t.k),'go alt'))
+   :box.append(el('h2',{textContent:'今夜の議会が開いています'}),P('今日の気持ちと出来事を選ぶだけ。1分ほどで終わります。'),b('enter','登院する',()=>openDay(t.k)));
+  else box.append(el('h2',{textContent:'次の議会は、今夜18時から'}),P('開会は18時から翌朝4時まで。昼のあいだは、支持率と記録を見られます。'));
+  if(!R[prev]&&N&&all[0].k<prev)box.append(b('late','前の晩の分を記録する',()=>openDay(prev),'go alt'));
+ }
+ if(ready&&N&&nx)box.append(P(nx==N+1?'次に登院すると、新しいお話があります。':`次のお話は、通算${nx}日目の夜。間が空いても、続きから始まります。`));
+ if(sosErr)box.append(P('緊急議会の記録を保存できませんでした。'),b('retry2','もう一度保存する',()=>putSos(...sosErr),'go alt'));
+ box.append(b('toroom','ポッポの部屋へ',openRoom,'go alt'));
+ if(N)box.append(b('read','これまでの議事録を読む',read,'go alt'));
+ chart(all,t.k);
+ const first=shift(t.k,-day(t.k).getDay()-28);
+ $('cal').replaceChildren(...[...'日月火水木金土'].map(x=>el('span',{textContent:x})),...Array.from({length:35},(_,i)=>{
+  const k=shift(first,i),r=R[k],d=day(k).getDate();if(!r)return el('i',{textContent:d,className:k>t.k?'f':''});
+  const l=lean(r),a=r.c.includes('self'),c=r.c.includes('they'),m=a&&c?'両方':a?'自分':c?'相手':'';
+  const x=el('button',{id:'d'+k,className:l>0?'l':l<0?'c':'',onclick(){pick=k;detail()}},String(d),el('small',{textContent:m}));x.setAttribute('aria-label',jp(k)+(m?'、連絡：'+m:''));return x}));
+ detail();
+ const from=shift(t.k,-29),rs=Object.keys(R).filter(k=>k>=from).map(k=>R[k]);
+ $('ncount').replaceChildren(...['good','back','self','they'].map(c=>{const n=rs.filter(r=>r.c.includes(c)).length;return el('div',{},el('span',{},DAY[c][0],el('strong',{textContent:n+'日'})),el('b',{style:`width:${n/30*100}%;background:${{good:'#5b8df0',back:'#d9474f',self:'#f2a19a',they:'#e3bd62'}[c]}`}))}));
+ wipe(false);
+}
+function detail(){
+ const k=pick,r=R[k],D=$('nday');
+ if(!r){D.replaceChildren(el('p',{className:'hint',textContent:'青は自由党、赤は保守党に動いた日。白は動かなかった日。「自分」「相手」は、連絡した側です。日付を押すと記録を読めます。'}));return}
+ D.replaceChildren(el('p',{},el('strong',{textContent:jp(k)})),el('p',{textContent:r.c.map(c=>DAY[c]?.[0]).join('、')}),...(r.f&&FEEL[r.f]?[el('p',{textContent:'連絡を受けて：'+FEEL[r.f][0]})]:[]),...(r.v?[el('p',{textContent:'ミリアムの法案：'+VOTE[r.v]})]:[]),...(r.m?[el('p',{textContent:'「'+r.m+'」'})]:[]),el('button',{className:'txt',id:'fix',textContent:'この日の記録を訂正する',onclick:()=>openDay(k)}));
+}
+/* ---------- 日記帳 ---------- */
+let shown=30;
+const hasBill=n=>n<150||(n<365&&n%3!=0);
+function entry(p){
+ const r=R[p.k],l=lean(r),ic=r.c.includes('quiet')?'p_n':r.c.includes('good')&&l>0?'j_s':r.c.includes('self')?'j_w':r.c.includes('back')?'m_n':'j_n',P=(t,c='')=>el('p',{textContent:t,className:c});
+ return el('article',{},el('img',{src:src(ic),alt:''}),el('div',{},P(jp(p.k)+'　'+p.n+'日目','day big'),
+  ...(r.m?[P(r.m,'memo')]:[]),P(r.c.map(c=>DAY[c]?.[0]).join('、')+'。'),...(r.f&&FEEL[r.f]?[P('連絡を受けて、'+FEEL[r.f][0]+'。')]:[]),
+  ...(r.v?[P('ミリアムの'+(hasBill(p.n)?'「'+BILLS[p.n%BILLS.length]+'」':'法案')+'は、'+{no:'否決。',hold:'決めずに保留。',shut:'聞かなかった。'}[r.v])]:[]),
+  ...(sos=>sos.length?[P(`緊急議会を${sos.length}回開き、${sos.filter(e=>e.r=='kept').length}回、送らずに過ごした。`)]:[])(Object.values(E).filter(e=>e.d==p.k)),
+  el('div',{className:'bar'},el('i',{style:`width:${p.s}%`})),P(`自由 ${p.s}%　保守 ${100-p.s}%`),
+  el('button',{textContent:'この日を訂正する',onclick:()=>openDay(p.k)})));
+}
+function diary(){
+ const all=series().map((p,i)=>({...p,n:i+1})).reverse();
+ $('dcount').textContent=!ready?(msg||'記録を読み込んでいます……'):!all.length?'まだ記録がありません。最初の夜を記録すると、ここに一日ずつ綴じられていきます。':`${all.length}日分の記録`;
+ const L=[];let mo='';
+ for(const p of all.slice(0,shown)){const[y,m]=p.k.split('-'),t=`${y}年${+m}月`;if(t!=mo)L.push(el('h2',{textContent:mo=t}));L.push(entry(p))}
+ $('dlist').replaceChildren(...L);
+ $('dmore').replaceChildren(...(all.length>shown?[el('button',{className:'go',textContent:'もっと前の日を読む',onclick(){shown+=30;diary()}})]:[]));
+}
+function wipe(ask){
+ const W=$('nwipe'),B=(t,c,f)=>el('button',{className:c,textContent:t,onclick:f});
+ if(!Object.keys(R).length&&!Object.keys(E).length){W.replaceChildren();return}
+ W.replaceChildren(...(ask?[el('p',{textContent:'すべての記録を消します。元に戻せません。'}),B('すべて消す','go',async()=>{const ks=Object.keys(R);W.replaceChildren('消しています……');try{await queue;if(col)for(const k of ks){await col.doc(k).delete();delete R[k]}else R={};for(const k of Object.keys(E)){if(sosCol)await sosCol.doc(k).delete();delete E[k]}sosErr=null;clearTimeout(cageT);dirty=false;if(cageCol)await cageCol.doc('poppo').delete();G={p:0,d:'',t:0,off:[]};msg=''}catch{msg='一部の記録を消せませんでした。もう一度お試しください。'}pick='';saved='';night()}),' ',B('やめる','go',()=>wipe(false))]:[B('記録をすべて消す','go',()=>wipe(true))]));
+}
+function chart(all,today){
+ const g=$('nchart'),w=g.clientWidth||600,h=220,from=shift(today,-29),H=190;
+ let pts=all.filter(p=>p.k>=from);const st=pts.length?series(pts[0].k).at(-1)?.s??50:50;
+ pts=[{k:pts.length&&!series(from).length?shift(pts[0].k,-1):from,s:st},...pts,{k:today,s:all.at(-1)?.s??50}];
+ const a=day(pts[0].k),span=Math.max(1,(day(today)-a)/864e5),X=k=>Math.max(0,(day(k)-a)/864e5/span)*w,Y=s=>H*(1-s/100);
+ const line=pts.map(p=>X(p.k).toFixed(1)+' '+Y(p.s).toFixed(1)).join('L');
+ g.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ g.innerHTML=`<rect width="${w}" height="${H}" fill="#b52a33"/><path d="M0 ${H}L${line}L${w} ${H}Z" fill="#2a5cc4"/><path d="M${line}" fill="none" stroke="#e3bd62" stroke-width="3" stroke-linejoin="round"/><path d="M0 ${H/2}H${w}" stroke="#fff" stroke-dasharray="4 6"/>
+ <g font-size="15" font-weight="700" fill="#fff"><text x="10" y="22">保守党</text><text x="10" y="${H-10}">自由党</text><text x="${w-8}" y="${H/2-6}" text-anchor="end" font-size="13">50%</text></g><g font-size="14" fill="#fff6e6"><text x="0" y="${h-8}">${jp(pts[0].k)}</text><text x="${w}" y="${h-8}" text-anchor="end">${jp(today)}</text></g>`;
+}
+/* claude.ai の外で開いたときは、このブラウザの中（localStorage）に記録する */
+const LOCAL=!window.claude;
+function browserDb(){
+ const L=[],key=p=>'jiyu-kakumei/'+p,get=p=>JSON.parse(localStorage.getItem(key(p))||'{}'),snap=p=>({docs:Object.entries(get(p)).map(([id,v])=>({id,data:()=>v}))});
+ const fire=p=>L.forEach(([q,f,bad])=>{if(q!=p)return;let s;try{s=snap(p)}catch(e){return bad(e)}f(s)});
+ const put=(p,id,v)=>{const m=get(p);if(v)m[id]=v;else delete m[id];if(Object.keys(m).length)localStorage.setItem(key(p),JSON.stringify(m));else localStorage.removeItem(key(p));fire(p)};
+ addEventListener('storage',e=>L.forEach(([p])=>{if(e.key===null||e.key==key(p))fire(p)}));
+ return{collection:p=>({doc:id=>({set:async v=>put(p,id,v),delete:async()=>put(p,id)}),onSnapshot(f,bad){L.push([p,f,bad]);fire(p)}})};
+}
+async function connect(){
+ const done=()=>{ready=true;refresh()};
+ const slow=setTimeout(()=>{if(!ready){msg='読み込みに時間がかかっています。通信を確認してください。';refresh()}},10000);
+ try{
+  const [db,user]=LOCAL?[browserDb(),{id:()=>'me'}]:await Promise.all([window.claude.use?.('db'),window.claude.use?.('user')]);
+  const id=db&&user?await user.id():null;
+  if(!id){clearTimeout(slow);msg='';return done()}
+  col=db.collection('data/users/'+id);
+  sosCol=db.collection('data/users/'+id+'/lists/sos');
+  sosCol.onSnapshot(q=>{const n={};q.docs.forEach(d=>{const v=d.data();if(v&&typeof v.d=='string')n[d.id]={d:v.d,u:v.u,r:v.r}});if(sosErr)n[sosErr[0]]=sosErr[1];E=n;refresh()},()=>{});
+  cageCol=db.collection('data/users/'+id+'/lists/cage');
+  cageCol.onSnapshot(q=>{if(q.metadata?.fromCache)return;let v=null;q.docs.forEach(d=>{if(d.id=='poppo')v=d.data()});gotCage(v)},()=>{});
+  col.onSnapshot(q=>{const n={};q.docs.forEach(d=>{const v=d.data();if(/^\d{4}-\d\d-\d\d$/.test(d.id)&&Array.isArray(v?.c))n[d.id]={c:v.c.filter(c=>DAY[c]),f:v.f||'',m:String(v.m||''),v:VOTE[v.v]?v.v:''}});
+   if(S.v=='session'&&saved&&R[S.day])n[S.day]=R[S.day];
+   R=n;if(!q.metadata?.fromCache){clearTimeout(slow);if(!ready)msg='';return done()}refresh()},()=>{clearTimeout(slow);msg='記録を読み込めませんでした。ページを開き直してください。';refresh()});
+ }catch{clearTimeout(slow);msg='記録を読み込めませんでした。ページを開き直してください。';refresh()}
+}
+
+/* ---------- 物語：通算の登院日数で開く場面。{q,o} は選択肢で、選んだ返事だけが続く ---------- */
+const SC={
+ 1:()=>[['yo','n','今日から、ここに君の席がある。来られない日があっても、席はなくならないからね。'],
+  ['mi','a','あ、あの、保守党のミリアムです……！　明日から法案を持ってきますので、その、お手やわらかに……！']],
+ 3:()=>[['yo','s','お茶をいれたよ。砂糖は……ええと、いくつ入れたかな。五つ目までは数えていたんだけど。'],
+  ['po','n','七つだポッ。ポッポは、ぜんぶ見てたポッ。'],
+  ['yo','n','……甘いね。まあ、うまくいかない日のお茶は、甘いくらいでちょうどいい。']],
+ 5:()=>[['gi','n','閉会後の廊下に、書類が散らばっています。拾い集めているのは、ミリアム議員です。'],
+  ['mi','n','す、すみません……！　これ、今まで否決された法案です。捨てられなくて、全部とってあるんです。'],
+  {q:'書類を拾いながら、何と声をかけますか？',o:[['大事にしているんですね。',[['mi','s','……はい。通らなくても、誰かを心配した気持ちは、本当だったので。']]],['重くないですか？',[['mi','n','お、重いです。……言われるまで、気づきませんでした。']]]]}],
+ 7:()=>[['yo','n','一週間分、来てくれたんだね。じゃあ、僕の失敗談をひとつ。'],
+  ['yo','a','新人のころ、縁の切れた友人に、毎週長い手紙を書いていた。今度こそわかってもらえる、って。返事は一度も来なかった。'],
+  ['yo','n','意思の力では、やめられなかったよ。だから、夜はペンをポッポ議員に預けることにした。それが、僕の最初の「仕組み」だ。'],
+  ['po','m','今も預かってるポッ。ときどき、かじってるポッ。'],
+  ['yo','s','えっ、かじってるの？']],
+ 10:()=>[['po','m','宛名のない手紙を拾ったポッ。いいにおいの便せんだポッ。'],
+  ['mi','a','そ、それ、私のです……！　読んでませんよね！？　読んでませんよね……！？'],
+  ['po','n','読んでないポッ。でも、何度も書き直した跡があるポッ。'],
+  ['mi','n','……いつか、お話しします。今日は、まだ。']],
+ 14:()=>[['mi','n','あの手紙のこと、話してもいいですか。学生のころ、親友がいたんです。'],
+  ['mi','n','けんかをして、向こうから「話したい」って連絡が来て。……返事をしなかったのは、私のほうなんです。'],
+  ['mi','n','だから、誰かの縁が切れそうになると、止めなきゃって思ってしまって。本当は、自分のことだったのかもしれません。'],
+  {q:'ミリアムに、どう応えますか？',o:[['話してくれて、ありがとう。',[['mi','s','……こちらこそ。否決されない話をしたの、久しぶりです。']]],['黙って、お茶を差し出す。',[['mi','s','……あったかい。……これ、砂糖、いくつ入ってます……！？']]]]}],
+ 18:()=>[['gi','n','静粛に。……ヨナタン議員、起きてください。'],
+  ['yo','n','……はっ。賛成です。いや、反対です。ええと、今は何の議題かな。'],
+  ['po','n','ヨナタンの帽子の中、クッキーが入ってるポッ。ポッポの非常食だポッ。'],
+  ['yo','s','ばれたか。ちゃんと休むのも、ちゃんと食べるのも、立派な仕組みだよ。君も、今日は何か食べた？']],
+ 22:()=>[['mi','a','き、今日の法案は、いつもと違います……！　「あなたが今夜、早く寝る法案」です……！'],
+  ['yo','s','……異議なし。'],['po','s','異議なしだポッ！'],
+  ['gi','n','全会一致。よって、本法案は可決されました。'],
+  ['mi','s','か、可決……！？　はじめてです……！　あの、額に入れてもいいですか……！？']],
+ 26:()=>[['gi','n','嵐のため、議場は停電しています。ろうそくを三本、灯しました。'],
+  ['yo','n','暗いついでに、怖いものの話をしようか。僕は、「もう大丈夫」と言ったあとに、大丈夫じゃなくなるのが怖い。'],
+  ['mi','n','私は、心配するのをやめたら、冷たい人になってしまいそうで、怖いです。'],
+  ['po','n','ポッポは、パンくずがなくなるのが怖いポッ。'],
+  {q:'あなたも、何か話しますか？',o:[['自分の怖いものを、心の中で言う。',[['yo','n','うん。声にしなくても、ちゃんと聞こえた気がするよ。']]],['今日は、みんなの話を聞いていたい。',[['yo','n','もちろん。聞いてくれる人がいるだけで、暗い夜は少し明るい。']]]]},
+  ['gi','n','明かりが戻りました。……では、もう少しだけ、このままで。']],
+ 30:()=>{const rs=Object.values(R),g=rs.filter(r=>r.c.includes('good')).length,k=kept();return[
+  ['yo','n','30日目だ。議事録を読み返していたんだ。全部、君の声だよ。'],
+  ['yo','a',(g?`「離縁して正解だった」と思えた日が、これまでに${g}日。`:'「正解だった」と言い切れる日は、まだなかったかもしれない。それでも君は、30日も自分の声を聞きに来た。')+(k?`送りたい気持ちの波を、${k}回越えた。`:'')+'これは、誰かに認めてもらわなくても、本当のことだ。'],
+  ['mi','n','私、あの手紙……引き出しにしまいました。捨てたんじゃなくて、しまったんです。毎晩書き直さなくてもいいかなって。'],
+  ['po','s','新人議員に、名札を持ってきたポッ！　もう新人じゃないポッ！'],
+  {q:'名札には、何と書いてもらいますか？',o:[['自分の人生担当',[['yo','s','いい肩書きだ。君にしか務まらない、いちばん大事な役職だね。']]],['休むの大好き議員',[['po','s','ポッポと同じ派閥だポッ！　おひるね会に入るポッ！']]],['まだ空欄で',[['yo','n','空欄もいいね。これから何にでもなれる、ってことだ。']]]]}]},
+ 50:()=>[['mi','n','ヨナタンさん。境界って、どうやって引くんですか？　……け、研究です。敵情視察です。'],
+  ['yo','s','ミリアムって、自由党向きじゃない？　……どう、転職とか考えてます？'],
+  ['mi','a','な、な、なに言ってるんですか……！？　帰ります……！！'],
+  ['po','n','メモは、しっかり取ってたポッ。']],
+ 75:()=>[['mi','n','今日、党の会議で言ってみたんです。「返事をしない権利も、あるんじゃないでしょうか」って。'],
+  ['mi','n','しーんとしちゃいました。……でも、ひとりだけ、あとで「ありがとう」って言いに来てくれたんです。'],
+  ['yo','n','君が毎晩ここで答えてきたことが、議場の外まで届いたんだね。']],
+ 100:()=>[['po','s','100日目だポッ！　議場のひだまりで、ピクニックだポッ！'],
+  ['mi','s','サンドイッチ、作ってきました。……心配で、二十人分になっちゃいましたけど。'],
+  ['po','m','ミリアムの引き出しの手紙、届けてこようかポッ？'],
+  ['mi','s','……ううん。届けなくていいって、はじめて思えました。あの子が元気でいてくれたら、それで。'],
+  ['yo','s','100日前の君に、この景色を見せてあげたいね。']]
+};
+const STEPS=[...Object.keys(SC).map(Number),150,300,365];
+
+/* ---------- 緊急議会：連絡したくなったとき、いつでも開ける ---------- */
+const URGE={lonely:'さびしい',worry:'相手が心配',sorry:'謝りたい、わかってほしい',angry:'言い返したい',came:'連絡がきて、返したくなった',scared:'返さないと、何をされるか怖い',none:'理由は、よくわからない'};
+const WAIT=6e5;
+let E={},sosCol=null,sosErr=null,sosSaved='',timer=0;
+const kept=()=>Object.values(E).filter(e=>e.r=='kept').length;
+function openSos(){S.v='sos';S.from='night';S.i=0;S.e={id:String(Date.now()),day:clock().k};sosSaved='';render()}
+function sosScript(){
+ const e=S.e,o=[],p=(w,x,t)=>o.push({w,e:x,t,d:0}),s=(w,x,t)=>o.push({w,e:x,t,d:0,sv:1});
+ p('yo','n','よく来たね。緊急議会を開こう。連絡する前に、ここへ来た。それだけで、もう十分すごいよ。');
+ o.push({k:'one',id:'u',w:'yo',e:'n',q:'今、いちばん近い気持ちは？',o:Object.entries(URGE)});
+ if(!e.u)return o;
+ if(e.u=='scared'){
+  s('yo','a','教えてくれてありがとう。それなら、ここで我慢して待たなくていい。身を守るための返事は、失敗でも後戻りでもないよ。');
+  s('yo','a','ただ、ひとりで抱えないで。上の「相談窓口」に、暴力や脅しの相談先がある。今、危険を感じるなら、迷わず110番を。');
+  o.push({k:'end',w:'yo',e:'n'});return o;
+ }
+ ({lonely:()=>p('po','n','さびしさは、波みたいに来るポッ。いちばん高いところは、ずっとは続かないポッ。'),
+  worry:()=>p('yo','n','心配なんだね。もし本当に急ぎの危険なら、110番や119番のほうが早く助けられる。そうでないなら、少しだけ待っても大丈夫。'),
+  sorry:()=>p('mi','n','わかります……。でも私、夜に書いた謝罪文は、朝になると、いつも書き直したくなるんです……。'),
+  angry:()=>p('yo','a','言いたいことがあるんだね。このあとの下書きに、全部書いていい。どれだけ激しくても、誰にも届かないから。'),
+  came:()=>p('yo','n','届いた連絡に、今すぐ答える義務はないよ。返事の期限も、返事をするかどうかも、君が決めていい。'),
+  none:()=>p('po','n','わからないまま来ていいポッ。理由は、あとから歩いてくるポッ。')})[e.u]();
+ p('yo','n','10分だけ、一緒に寄り道しよう。ちょうど、ポッポ議員のお世話係を探していたんだ。送るかどうかは、そのあとで君が決めればいい。');
+ o.push({k:'wait',w:'yo',e:'s',q:'ポッポ議員のお願い'},
+  {k:'one',id:'r',w:'yo',e:'n',q:'今は、どうしますか？',o:[['kept','今は、送らない'],['more','もう10分、ポッポのお世話をする'],['sent','送った、または送ることにした']]});
+ if(e.r=='more')o.push({k:'again',w:'yo',e:'n'});
+ if(e.r=='kept'){
+  const n=Object.entries(E).filter(([k,v])=>k!=e.id&&v.r=='kept').length+1;
+  s('po','s','波をひとつ、越えたポッ！');
+  s('yo','s',(n>1?`送らずに過ごせたのは、これで${n}回目だ。`:'これが、君の最初の一回だ。')+'相手に勝ったんじゃない。君が、自分の時間を守ったんだ。');
+  s('yo','n','次の波が来たら、また来て。一日に何度でも、何時でもいい。来すぎなんてことはないからね。');
+ }
+ if(e.r=='sent'){
+  s('yo','n','わかった。責めないよ。送る前に一度立ち止まれたことは、送っても消えない。');
+  s('po','n','今日はもう、画面を伏せて休むポッ。返事を待つのも、ここでお休みだポッ。');
+ }
+ o.push({k:'end',w:'yo',e:'n'});
+ return o;
+}
+function saveSos(){
+ const e=S.e,r=e.u=='scared'?'safe':e.r;if(!r||r=='more')return;
+ putSos(e.id,{d:e.day,u:e.u,r});
+}
+function putSos(id,v){
+ const j=id+JSON.stringify(v);if(j==sosSaved)return;sosSaved=j;E[id]=v;
+ if(sosCol)queue=queue.then(()=>sosCol.doc(id).set({...v,at:Date.now()})).then(()=>{sosErr=null;refresh()},()=>{sosErr=[id,v];sosSaved='';refresh()});
+}
+/* 自分が「正解だった」と思えた日のひとこと。なければ日替わりの言葉から */
+function voices(){
+ const own=Object.keys(R).filter(k=>R[k].c.includes('good')&&!R[k].c.includes('back')&&R[k].m).sort().reverse().map(k=>[R[k].m,jp(k)+'のあなたより']);
+ return own.length?own:order(Math.floor(Date.now()/864e5)).map(i=>WORDS[i]).filter(w=>w[0]!='m').map(w=>[w.slice(2),w[0]=='y'?'ヨナタンより':'ポッポ議員より']);
+}
+/* ---------- ポッポの部屋。お世話を休んでも、減るものや弱るものはない ---------- */
+const ITEMS=[
+ {id:'cushion',n:'青いクッション',at:5,s:'<path d="M92 262q-6-22 14-22h52q20 0 14 22Z" fill="#2a5cc4"/><path d="M100 256q32 8 64 0" fill="none" stroke="#e3bd62" stroke-width="2"/>'},
+ {id:'plant',n:'窓辺の草',at:15,s:'<path d="M8 262l5-30h30l5 30Z" fill="#b5653c"/><g fill="none" stroke="#5d8a4a" stroke-width="6" stroke-linecap="round"><path d="M28 232Q26 200 10 190M28 232Q30 196 46 184M28 232V180"/></g>'},
+ {id:'swing',n:'ブランコ',at:30,s:'<path d="M112 64v84M160 50v98" stroke="#a8813a" stroke-width="2.5"/><path d="M104 146h64v8h-64Z" fill="#8a5a34"/>'},
+ {id:'star',n:'星のかざり',at:50,s:'<path d="M250 46v36M282 62v44" stroke="#a8813a" stroke-width="1.5"/><path d="M250 80l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1ZM282 104l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="#e3bd62"/>'},
+ {id:'books',n:'「自由」の本',at:80,s:'<g stroke="#0c1733"><path d="M348 246h48v16h-48Z" fill="#14244a"/><path d="M352 231h40v15h-40Z" fill="#7a2430"/><path d="M350 216h44v15h-44Z" fill="#2a5cc4"/></g><path d="M362 254h20M362 238h20M362 223h20" stroke="#e3bd62" stroke-width="2"/>'},
+ {id:'tea',n:'砂糖七つの紅茶',at:110,s:'<path d="M206 244h30q0 17-15 17t-15-17Z" fill="#fff" stroke="#a8813a" stroke-width="2"/><path d="M236 247q10 0 6 8l-8 1" fill="none" stroke="#a8813a" stroke-width="2"/><path d="M208 246h26" stroke="#a85a2a" stroke-width="3"/><path d="M215 238q-4-6 0-11M226 238q4-6 0-11" fill="none" stroke="#c9b48c" stroke-width="2"/>'},
+ {id:'frame',n:'ミリアムの可決法案',at:150,s:'<path d="M352 100h44v56h-44Z" fill="#fff" stroke="#a8813a" stroke-width="4"/><path d="M360 114h28M360 124h28M360 134h16" stroke="#7a6a58" stroke-width="2"/><circle cx="384" cy="144" r="6" fill="#b52a33"/>'},
+ {id:'flag',n:'小さな自由党の旗',at:200,s:'<path d="M200 26V-4" stroke="#a8813a" stroke-width="3"/><path d="M200-4h34l-9 9 9 9h-34Z" fill="#2a5cc4"/>'}
+];
+const QUEST=['コップ一杯のお水を、飲んできてほしいポッ。','部屋にある青いものを、三つ見つけてほしいポッ。','肩を三回、ぐるっと回すポッ。羽の体操だポッ。','パンくずを五つ、まいてほしいポッ。','窓の外か、いちばん遠くにあるものを見てくるポッ。','好きな食べものを、五つ思い出すポッ。','ポッポの頭を、三回なでてほしいポッ。','手を洗って、いいにおいをかいでくるポッ。','「ぽ」から始まる言葉を、三つ考えるポッ。','足の裏が床についてるか、確かめるポッ。','机の上のものを、ひとつだけ片づけるポッ。','今きこえる音を、三つ数えるポッ。','100から7ずつ引いて、行けるところまで行くポッ。','次の休みに食べたいおやつを、決めてほしいポッ。','あくびのまねをするポッ。ほんとに出たら大成功だポッ。','ポッポに似てる雲か、ものを探すポッ。','靴下の色を、見ないで当てるポッ。','行ってみたい町の名前を、三つ言うポッ。'];
+let G={p:0,d:'',t:0,off:[]},cageCol=null,cageReady=false,cageT=0,dirty=false,cageErr=false,life=0;
+const CAP=20;
+function gain(n){
+ const k=clock().k;if(G.d!=k){G.d=k;G.t=0}
+ const a=Math.min(n,CAP-G.t);if(a<=0)return null;
+ const b=G.p;G.p+=a;G.t+=a;keepCage();
+ return ITEMS.find(i=>i.at>b&&i.at<=G.p)||null;
+}
+function keepCage(){dirty=true;clearTimeout(cageT);cageT=setTimeout(flushCage,1200)}
+function flushCage(){
+ clearTimeout(cageT);if(!dirty||!cageReady||!cageCol)return;dirty=false;const v={p:G.p,d:G.d,t:G.t,off:[...G.off]};
+ queue=queue.then(()=>cageCol.doc('poppo').set(v)).then(()=>{cageErr=false},()=>{dirty=true;cageErr=true}).then(()=>{if(S.v=='room')room()});
+}
+function gotCage(v){
+ if(!cageReady){const add=G.p;cageReady=true;
+  if(v){G={p:(+v.p||0)+add,d:String(v.d||''),t:Math.min(CAP,(+v.t||0)+add),off:Array.isArray(v.off)?v.off:[]}}
+  if(add)keepCage();
+ }else if(!dirty&&v)G={p:+v.p||0,d:String(v.d||''),t:+v.t||0,off:Array.isArray(v.off)?v.off:[]};
+ decorate();if(S.v=='room')room();
+}
+const POSE={n:['c_n',104,114],w:['c_w',100,104],y:['c_y',124,118],z:['c_s',110,105],b:['c_b',100,109]};
+const pics={},pic=n=>(pics[n]??=Object.assign(new Image(),{src:src(n)})).src;
+let cg=null;
+function decorate(){if(cg?.s.isConnected)cg.s.querySelector('.items').innerHTML=ITEMS.filter(i=>G.p>=i.at&&!G.off.includes(i.id)).map(i=>i.s).join('')}
+/* host に入れ、パンくずやなでる操作を返す */
+function cage(host,onGift){
+ clearInterval(life);
+ host.innerHTML=`<svg class="cage" viewBox="0 -10 400 300" preserveAspectRatio="xMidYMax meet" role="img" aria-label="扉が開いたままのケージと、ポッポ議員">
+ <rect x="-1200" y="-900" width="2800" height="1172" fill="#ead2a6"/><path d="M-1200 196H1600V272H-1200Z" fill="#dcbd88"/><path d="M-1200 262H1600V600H-1200Z" fill="#9c6a40"/><path d="M-1200 262H1600" stroke="#7a4f2c" stroke-width="3"/>
+ <path d="M60 262V132Q62 30 200 26Q338 30 340 132V262Z" fill="#fbefe5"/>
+ <g fill="none" stroke="#c99f4a" stroke-width="3"><path d="M60 262V132Q62 30 200 26Q338 30 340 132V150M95 262V118Q104 40 200 26M135 262V104Q146 40 200 26M178 262V96Q182 44 200 26M222 262V96Q218 44 200 26M265 262V104Q254 40 200 26M305 262V118Q296 40 200 26M60 150H340"/><path d="M340 150l40 10v98l-40 4M353 153v106M367 157v103M340 205l40 3"/></g>
+ <circle cx="200" cy="18" r="8" fill="none" stroke="#c99f4a" stroke-width="4"/>
+ <g transform="rotate(4 360 186)"><rect x="331" y="172" width="60" height="22" rx="3" fill="#fff6e6" stroke="#a8813a" stroke-width="2"/><text x="361" y="187" font-size="10.5" font-weight="700" text-anchor="middle" fill="#2a1d16">出入り自由</text></g>
+ <g class="items"></g><path d="M52 260H348V272H52Z" fill="#c99f4a"/><g class="crumbs"></g>
+ <g class="bird" style="transform:translateX(200px)"><g class="hop"><image/></g><g class="talk" visibility="hidden"><rect y="92" height="26" rx="13" fill="#fff" stroke="#2a5cc4" stroke-width="2"/><text y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#14244a"></text></g></g></svg>`;
+ const s=host.firstChild,bird=s.querySelector('.bird'),hop=s.querySelector('.hop'),im=s.querySelector('image'),talk=s.querySelector('.talk'),cr=s.querySelector('.crumbs');
+ let x=200,food=[],busy=0,idle=0,tt=0,out=false;
+ const pose=(p,flip)=>{const[n,w,h]=POSE[p];im.setAttribute('href',pic(n));im.setAttribute('width',w);im.setAttribute('height',h);im.setAttribute('x',-w/2);im.setAttribute('y',262-h);im.setAttribute('transform',flip?'scale(-1 1)':'')};
+ const say=(t,ms=1500)=>{const w=t.length*13+22,r=talk.querySelector('rect'),e=talk.querySelector('text');r.setAttribute('x',-w/2);r.setAttribute('width',w);e.textContent=t;talk.setAttribute('visibility','visible');clearTimeout(tt);tt=setTimeout(()=>talk.setAttribute('visibility','hidden'),ms)};
+ /* 小鳥の動き：ちょん、と跳ねて着地で少し縮み、ひと息おいてまた跳ねる */
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches,at=(y,sx=1,sy=1,r=0)=>`translate(0px,${262+y}px) rotate(${r}deg) scale(${sx},${sy}) translate(0px,-262px)`;
+ const move=(frames,ms,n=1)=>{hop.getAnimations().forEach(a=>a.cancel());if(!still)hop.animate(frames.map(([offset,...v])=>({offset,transform:at(...v)})),{duration:ms,iterations:n,easing:'ease-out'})};
+ const CHON=[[0,0],[.12,0,1.06,.92],[.4,-11,.97,1.04],[.68,0],[.78,0,1.07,.92],[1,0]];
+ const chon=n=>move(CHON,290,n),peck=dir=>move([[0,0],[.3,0,1,1,dir*20],[.5,0,1,1,dir*8],[.75,0,1,1,dir*20],[1,0]],420,2),tilt=()=>{const r=Math.random()<.5?-7:7;move([[0,0],[.15,0,1,1,r],[.75,0,1,1,r],[1,0]],1100)};
+ let right=false;
+ const walk=to=>{
+  const from=still?x:new DOMMatrix(getComputedStyle(bird).transform).m41,d=to-from,n=Math.max(1,Math.round(Math.abs(d)/19)),ms=n*290;
+  bird.getAnimations().forEach(a=>a.cancel());right=d>0;pose('w',right);bird.style.transform=`translateX(${to}px)`;x=to;
+  if(still||Math.abs(d)<2)return 60;
+  const k=[];for(let i=0;i<n;i++)k.push({offset:(i+.12)/n,transform:`translateX(${from+d*i/n}px)`},{offset:(i+.68)/n,transform:`translateX(${from+d*(i+1)/n}px)`});
+  bird.animate([{offset:0,transform:`translateX(${from}px)`},...k,{offset:1,transform:`translateX(${to}px)`}],ms);chon(n);return ms;
+ };
+ const stay=()=>{x=new DOMMatrix(getComputedStyle(bird).transform).m41;bird.getAnimations().forEach(a=>a.cancel());bird.style.transform=`translateX(${x}px)`};
+ const later=(f,ms)=>setTimeout(()=>{if(s.isConnected)f()},ms);
+ const gift=n=>{const g=gain(n);if(g){decorate();say('おくりものだポッ！',2600);onGift?.(g)}else onGift?.(null)};
+ const eat=()=>{if(!food.length){busy=0;pose('n');return}
+  busy=1;food.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x));const f=food[0];
+  later(()=>{peck(right?1:-1);later(()=>{f.e.remove();food=food.filter(q=>q!=f);say(['もぐもぐ','ポッ！','おいしいポッ'][Math.floor(Math.random()*3)],900);gift(1);later(eat,260)},840)},walk(f.x+(f.x<x?44:-44))+60)};
+ const crumb=px=>{idle=0;if(food.length>=12)return;const e=document.createElementNS('http://www.w3.org/2000/svg','path'),q={x:Math.max(85,Math.min(315,px)),e};
+  e.setAttribute('d',`M${q.x-5} 262q1-8 6-7t5 7Z`);e.setAttribute('fill','#b9813f');cr.append(e);food.push(q);if(busy!=1)eat()};
+ const pat=()=>{idle=0;if(busy==1)return;busy=2;stay();pose('y');move([[0,0],[.1,0,1.08,.9],[.45,-24,.96,1.05],[.8,0],[.9,0,1.08,.9],[1,0]],450,2);say(['ポッ♪','くすぐったいポッ','もっとポッ！','えへへポッ'][Math.floor(Math.random()*4)]);gift(1);later(()=>{if(busy==2){busy=0;pose('n')}},900)};
+ s.onclick=e=>{if(bird.contains(e.target))return pat();const m=s.getScreenCTM();if(m)crumb((e.clientX-m.e)/m.a)};
+ life=setInterval(()=>{if(!s.isConnected)return clearInterval(life);if(busy)return;idle++;
+  if(idle>8){if(idle==9){pose('z');move([[0,0],[.5,0,1.015,1.035],[1,0]],3400,Infinity)}if(idle%4==1)say('すやすや…');return}
+  const r=Math.random();if(r<.4){busy=3;later(()=>{if(busy==3){busy=0;pose('n')}},walk(100+Math.random()*200)+50)}
+  else if(r<.52){pose('b')}
+  else if(r<.62){busy=3;say('おさんぽポッ');later(()=>{if(busy==3)later(()=>{if(busy==3)later(()=>{if(busy==3){busy=0;pose('n');say('ただいまポッ')}},walk(230)+50)},900)},walk(385)+50)}
+  else{pose('n');r<.82?chon(2):tilt()}},2400);
+ pose('n');cg={s,crumb,pat};decorate();
+ return{crumb:()=>crumb(90+Math.random()*220),pat,joy(){idle=0;if(busy!=1){busy=2;stay();pose('y');chon(3);later(()=>{if(busy==2){busy=0;pose('n')}},1300)}say('ありがとポッ！');gift(3)}};
+}
+const nextGift=()=>{const i=ITEMS.find(i=>i.at>G.p);return i?`次のおくりもの「${i.n}」まで、あと${i.at-G.p}。`+(G.d==clock().k&&G.t>=CAP?'今日のぶんは満タンです。続きはまた明日。':''):'おくりものは、全部そろいました。'};
+let hut=null;
+function openRoom(){S.v='room';S.i=-1;hut=null;render();$('room').scrollTop=0}
+function room(){
+ if(!hut||!$('roomcage').firstChild?.isConnected)hut=cage($('roomcage'),g=>{if(g)$('rnews').textContent=`「${g.n}」が届きました！`;room()});
+ $('rnext').textContent=nextGift();$('rerr').textContent=cageErr?'お世話の記録を保存できませんでした。次のお世話のときに、もう一度保存します。':'';
+ const f=document.activeElement?.dataset?.g;
+ $('ritems').replaceChildren(...ITEMS.map(i=>{const has=G.p>=i.at,on=has&&!G.off.includes(i.id),b=el('button',{textContent:has?i.n:`あと${i.at-G.p}で届く`,disabled:!has,onclick(){G.off=on?[...G.off,i.id]:G.off.filter(q=>q!=i.id);keepCage();decorate();room()}});b.dataset.g=i.id;b.setAttribute('aria-pressed',on);return b}));
+ if(f)$('ritems').querySelector(`[data-g=${f}]`)?.focus();
+}
+/* 緊急議会の10分間：ポッポのお世話 */
+function waiting(P,go){
+ const e=S.e;e.end??=Date.now()+WAIT;e.q??=Math.floor(Math.random()*QUEST.length);
+ $('who').removeAttribute('aria-hidden');sk='wait';
+ const news=el('small',{role:'status'}),hut=cage($('who'),g=>{if(g)news.textContent=`おくりもの「${g.n}」が届きました！`});
+ const T=el('small',{id:'clock'}),Q=el('p',{className:'quest'}),say=()=>{Q.textContent='「'+QUEST[e.q%QUEST.length]+'」'};say();
+ $('q').append(T);
+ const B=(id,t,f)=>el('button',{id,textContent:t,onclick:f});
+ P.append(Q,el('div',{className:'care'},B('qdone','できた！',()=>{hut.joy();e.q++;say()}),B('qskip','別のお願い',()=>{e.q++;say()}),B('feed','パンくず',()=>hut.crumb()),B('pat','なでる',()=>hut.pat())),news);
+ const V=voices();let i=0;const q=el('b'),w=el('small'),show=()=>{q.textContent=V[i%V.length][0];w.textContent=V[i%V.length][1]};show();
+ const ta=el('textarea',{id:'f_draft',maxLength:3000,placeholder:'送りたい言葉を、ここに書いてもいい',value:e.draft||''});ta.setAttribute('aria-label','下書き');ta.oninput=()=>{e.draft=ta.value};
+ P.append(el('details',{},el('summary',{textContent:'言葉を読む・下書きを書く'}),el('blockquote',{},q,w),...(V.length>1?[el('button',{className:'txt',id:'other',textContent:'別の言葉を読む',onclick(){i++;show()}})]:[]),ta,el('p',{className:'hint',textContent:'この下書きは、相手に送られません。保存もされず、閉じると消えます。'})));
+ const ok=go('',next),tick=()=>{const l=Math.max(0,e.end-Date.now()),t=l?`あと${Math.ceil(l/6e4)}分くらい`:'10分たちました';if(T.textContent!=t){T.textContent=t;ok.textContent=l?'もう落ち着いたので、次へ':'次へ'}if(!l)clearInterval(timer)};
+ timer=setInterval(tick,1000);tick();$('q').focus({preventScroll:true});
+}
+
+/* ---------- 日替わりの言葉（50個）。y=ヨナタン p=ポッポ m=ミリアム ---------- */
+const WORDS=[
+ 'y 境界は、君の人生を守るためにある。',
+ 'y 逃げることは、負けじゃない。',
+ 'y 対話する自由があるなら、対話しない自由もある。',
+ 'y 返事をしない夜があっても、君は冷たい人じゃない。',
+ 'y 離れるのに、相手の許可はいらない。',
+ 'y 「いやだ」に、立派な理由はいらない。',
+ 'y 優しい人ほど、自分への優しさを後回しにする。今日は先にしよう。',
+ 'y 君が疲れたという事実は、誰かに認めてもらわなくても本当だ。',
+ 'y 我慢の長さは、愛の深さとは限らない。',
+ 'y わかってもらえなくても、離れていい。',
+ 'y 意思が弱い夜のために、仕組みがある。',
+ 'y 扉を閉めるのは、憎いからじゃない。部屋をあたためるためだ。',
+ 'y 思い出は持っていっていい。荷物は置いていっていい。',
+ 'y 相手の機嫌は、君の天気予報じゃない。',
+ 'y 説明しきれなくても、君の決定は有効だ。',
+ 'y 揺れるのは、弱いからじゃない。大切にしてきたからだ。',
+ 'y 戻りたい夜と、離れてよかった朝。どちらも君だ。',
+ 'y 自分の席を空けてまで、誰かを座らせなくていい。',
+ 'y 許すことと、また会うことは、別の話だ。',
+ 'y 君の時間は、君に返ってきていい。',
+ 'y さびしさは、間違えた証拠じゃない。',
+ 'y 昨日決めたことを、今日の君が守ってくれている。',
+ 'y 一度離れた距離に、毎日言い訳をしなくていい。',
+ 'y 誰かの期待から降りても、君の価値は一段も下がらない。',
+ 'y 自由は、遠くへ行くことだけじゃない。静かに眠れることでもある。',
+ 'y 正しい別れ方ができなくても、進んでいい。',
+ 'y 助けを求めるのも、自分で決めた一歩だ。',
+ 'y 君は、誰かの物語の脇役として生まれたわけじゃない。',
+ 'y 今日は何も変わらなくていい。変わらずにいられたことも、進歩だ。',
+ 'y 焦らなくていい。一歩ずつで、大丈夫。',
+ 'p どんな気持ちも、ここにいていいポッ。',
+ 'p 羽は、休ませた日にも育ってるポッ。',
+ 'p 飛べない日は、歩けばいいポッ。歩けない日は、寝るポッ。',
+ 'p 小さな一羽でも、空はぜんぶ使っていいポッ！',
+ 'p パンくずほどの元気でも、元気は元気だポッ。',
+ 'p 泣いた日は、水分補給だポッ。えらいポッ。',
+ 'p 通知を切ったら、鳥の声が聞こえるポッ。',
+ 'p かごの扉が開いてても、すぐ飛ばなくていいポッ。まず深呼吸だポッ。',
+ 'p 今日のごはん、おいしかったポッ？　それは大事な議題だポッ。',
+ 'p 向かい風の日は、羽をたたむのも作戦だポッ。',
+ 'p つらい日も、かなしい日も、いっしょに、ゆっくりいくポッ。',
+ 'p 君がいてくれて、議場がひだまりだポッ。',
+ 'm 心配することと、引き止めることは、違うんですよね……。',
+ 'm 「最後の一通」って、だいたい最後にならないんです……。',
+ 'm みんなの幸せを数えるとき、自分を数え忘れないでくださいね。',
+ 'm 送らなかった手紙にも、ちゃんと意味はあると思うんです。',
+ 'm 後悔しない道を探すより、休める道を探しても、いいんですよね。',
+ 'm 誰かの選択を信じることも、優しさなんですね……。',
+ 'm 罪悪感があるのは、あなたが優しいからで……悪いことをしたからとは、限りません。',
+ 'm 今日は、法案より先に、お茶にしませんか……？'
+];
+/* 50日で一巡。巡ごとに並びを変え、同じ言葉は一巡のあいだ重ならない */
+function order(r){
+ const a=WORDS.map((_,i)=>i);let s=(r*2654435761+12345)>>>0;
+ for(let i=a.length-1;i>0;i--){s=(Math.imul(s^s>>>15,2246822519)+0x9e3779b9)>>>0;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}
+ return a;
+}
+function word(k){
+ const[y,m,d]=k.split('-').map(Number),n=Math.floor(Date.UTC(y,m-1,d)/864e5),L=WORDS.length,r=Math.floor(n/L),a=order(r);
+ if(a[0]==order(r-1)[L-1])[a[0],a[1]]=[a[1],a[0]];
+ return WORDS[a[n%L]];
+}
+function banner(){
+ const w=word(clock().k),who={y:['j_s','ヨナタン'],p:['p_n','ポッポ議員'],m:['m_n','ミリアム']}[w[0]];
+ for(const b of document.querySelectorAll('.word')){if(b.dataset.w==w)continue;b.dataset.w=w;
+  b.replaceChildren(el('span',{className:'flow'},el('img',{src:src(who[0]),alt:''}),el('span',{},el('b',{textContent:w.slice(2)}),el('small',{textContent:who[1]+'より、今日の言葉'}))))}
+}
+
+/* ---------- 描画 ---------- */
+const ROWS=[[11,150],[14,205],[16,260],[19,315]],SEATS=ROWS.flatMap(([n,r])=>Array.from({length:n},(_,i)=>{const t=Math.PI*(1-(i+.5)/n);return{x:400+r*1.12*Math.cos(t),y:372-r*Math.sin(t),t}}));
+[...SEATS].sort((a,b)=>b.t-a.t).forEach((s,i)=>s.o=i);
+$('nhall').innerHTML=SEATS.map(s=>`<path d="M${s.x-17} ${s.y+16}v-10q0-7 7-7h20q7 0 7 7v10Z" fill="#6b3f22"/><circle cx="${s.x}" cy="${s.y}" r="13" stroke="#e3bd62" stroke-width="2.5"/>`).join('');
+const ndots=[...$('nhall').querySelectorAll('circle')];
+let sk='';
+const el=(t,o={},...c)=>{const e=Object.assign(document.createElement(t),o);e.append(...c);return e};
+const set=(id,v)=>{ans()[id]=v};
+function next(){S.i++;render()}
+function render(){
+ $('night').hidden=S.v!='night';$('diary').hidden=S.v!='diary';
+ $('room').hidden=S.v!='room';if(S.v!='room'){$('roomcage').replaceChildren();hut=null}
+ if(S.v=='room'){for(const x of['title','app','law'])$(x).hidden=true;return room()}
+ if(S.v=='diary'){for(const x of['title','app','law'])$(x).hidden=true;return diary()}
+ if(S.v=='night'){for(const x of['title','app','law'])$(x).hidden=true;return night()}
+ const ns=S.i<0?[]:nodes();if(S.i>=ns.length&&S.i>=0)S.i=ns.length-1;
+ const n=ns[S.i],law=n?.k=='law',ses=S.v=='session'||S.v=='sos';
+ clearInterval(timer);
+ if(n?.k=='again'){S.e.r=undefined;S.e.end=Date.now()+WAIT;S.i=ns.findIndex(x=>x.k=='wait');return render()}
+ if(n?.sv||n?.k=='end')S.v=='sos'?saveSos():persist();
+ if(n?.k=='end'){if(S.v=='session')pick=S.day;S.v=S.from||'night';S.i=-1;S.e=null;render();if(S.v=='diary')$('diary').scrollTop=S.top||0;else $('night').scrollTop=0;return}
+ $('title').hidden=S.i>=0;$('app').hidden=S.i<0||law;$('law').hidden=!law;
+ if(!n)return;
+ const s=mood(ns,S.i);
+ if(law)return showLaw(s);
+ const known=ses||S.a.start!=null&&ns.findIndex(x=>x.id=='start')<S.i;
+ $('lp').textContent=known?`自由 ${s}%`:'自由';$('cp').textContent=known?`保守 ${100-s}%`:'保守';
+ $('fill').style.width=s+'%';$('voice').textContent='国民の声：'+(known?voice(s):'「……今日は、何の話をするの？」');
+ if(sk=='wait'&&n.k!='wait')sk='';
+ if(n.k!='wait'&&sk!=n.w+n.e){sk=n.w+n.e;$('who').innerHTML=sprite(n.w,n.e);$('who').setAttribute('aria-hidden','true');$('hall').className=n.w=='gi'?'clear':''}
+ const P=$('panel');P.replaceChildren();P.scrollTop=0;
+ const c=C[n.w];
+ if(!n.k){
+  const ic=c.ic&&(c.ic[n.e]||c.ic['']||c.ic.n);P.append(el('div',{className:'head'},...(ic?[el('img',{src:src(ic),alt:''})]:[]),el('span',{id:'name',className:c.p,textContent:c.n})));
+  const b=el('button',{id:'say',textContent:n.t,onclick:next});P.append(b);b.focus({preventScroll:true});return;
+ }
+ P.append(el('p',{className:'q',id:'q',textContent:n.q,tabIndex:-1}));if(n.h)P.append(el('p',{className:'hint',textContent:n.h}));
+ const val=ans()[n.id];
+ const go=(t,f)=>{const b=el('button',{className:'go',id:'ok',textContent:t,onclick:f});P.append(b);return b};
+ if(n.k=='wait')return waiting(P,go);
+ if(n.k=='one'){
+  P.append(el('div',{className:'opts'},...n.o.map(([v,l])=>{const b=el('button',{textContent:l,onclick(){set(n.id,v);next()}});b.setAttribute('aria-pressed',val===v);return b})));
+ }else if(n.k=='multi'){
+  let v=[...(val||[])];const box=el('div',{className:'opts chips'});P.append(box);
+  const ok=go('決定する',next);ok.disabled=v.length<n.min;
+  n.o.forEach(([k,l])=>{const b=el('button',{textContent:l});b.setAttribute('aria-pressed',v.includes(k));
+   b.onclick=()=>{if(v.includes(k))v=v.filter(x=>x!==k);else if(n.x&&k===n.x)v=[k];else{if(n.x)v=v.filter(x=>x!==n.x);if(v.length>=n.max)return;v.push(k)}[...box.children].forEach((c,i)=>c.setAttribute('aria-pressed',v.includes(n.o[i][0])));set(n.id,[...v]);ok.disabled=v.length<n.min};box.append(b)});
+ }else if(n.k=='range'){
+  const r=el('input',{type:'range',id:'f_start',min:0,max:10,value:val??4});r.setAttribute('aria-labelledby','q');r.oninput=()=>set(n.id,+r.value);
+  P.append(r,el('div',{className:'ends'},el('span',{textContent:n.l}),el('span',{textContent:n.r})));go('この気持ちで始める',()=>{set(n.id,+r.value);next()});
+ }else{
+  const t=n.k=='area'?el('textarea',{id:'f_'+n.id,maxLength:1000,placeholder:n.ph}):el('input',{type:'text',id:'f_'+n.id,maxLength:n.max,autocomplete:'off'});
+  t.value=val||'';t.setAttribute('aria-labelledby','q');t.oninput=()=>set(n.id,t.value);
+  if(n.k=='input')t.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();next()}};
+  P.append(t);go('次へ',next);
+ }
+ $('q').focus({preventScroll:true});
+}
+function showLaw(s){
+ const a=S.a,ok=s>=50,st=(careful()?STEPSAFE:STEP)[a.step],s0=20+(a.start??4)*2.5,L=$('law'),sp=(a.speech||'').trim(),lt=(a.letter||'').trim();
+ const head=nm()+'との距離に関する法律'+(ok?'':'案');
+ const art=el('article',{},el('div',{className:'seal big',textContent:ok?'可決':'継続審議'}),el('h2',{textContent:head}),
+  el('p',{textContent:ok?'わたしの議会は、次のとおり定める。':'次の議会まで、大切に預かる。急いで決めなくてよい。'}),
+  el('h3',{textContent:'第一条　距離'}),el('p',{textContent:SCOPE[a.scope]}),
+  el('h3',{textContent:'第二条　自分に許すこと'}),el('ul',{},...a.rules.map(i=>el('li',{textContent:RULES[i]}))),
+  el('h3',{textContent:'第三条　最初の一歩'}),el('p',{textContent:st}),
+  el('h3',{textContent:'附則'}),el('p',{textContent:'この決まりは、わたしがいつでも改正できる。気持ちが揺れても、違反ではない。'}));
+ if(sp)art.append(el('h3',{textContent:'最後の演説'}),el('p',{textContent:sp,style:'white-space:pre-line'}));
+ art.append(el('h3',{textContent:'国民感情の動き'}),el('p',{textContent:`自由党への支持　${Math.round(s0)}% から ${s}% へ`}),
+  el('h3',{textContent:'ミリアムが本当に言いたかったこと'}),...a.fears.map(k=>el('p',{textContent:F[k].r})));
+ const msg=el('p',{role:'status'}),txt=[head,ok?'（可決）':'（継続審議）','','第一条　'+SCOPE[a.scope],'第二条　'+a.rules.map(i=>RULES[i]).join('／'),'第三条　'+st,'附則　いつでも改正できる。気持ちが揺れても、違反ではない。'].join('\n');
+ const tools=el('div',{className:'tools'},
+  el('button',{className:'go',id:'copy',textContent:'条文をコピー',onclick(){const no=()=>msg.textContent='コピーできませんでした。文章を選択してコピーしてください。';try{navigator.clipboard.writeText(txt).then(()=>msg.textContent='条文をコピーしました。演説と、言えなかった言葉は含まれていません。',no)}catch{no()}}}),
+  el('button',{className:'go plain',id:'lback',textContent:'ひとつ戻る',onclick(){S.i--;render()}}),
+  el('button',{className:'go plain',id:'again',textContent:'内容を消して、最初へ',onclick(){S={i:-1,a:{}};L.replaceChildren();render()}}),
+  el('button',{className:'go plain',textContent:'相談窓口',onclick:()=>$('help').showModal()}));
+ L.replaceChildren(art,tools,msg);
+ if(careful())L.prepend(el('p',{textContent:'この条文を相手に見せたり、伝えたりする必要はありません。見られる心配があるときは、コピーも控えてください。',style:'margin:0 0 14px;font-weight:700'}));
+ if(lt){const d=el('p',{textContent:lt,style:'white-space:pre-line'}),b=el('button',{className:'go',textContent:'この言葉を手放す',onclick(){S.a.letter='';box.replaceChildren(el('h3',{textContent:'言葉を手放しました'}),el('p',{textContent:'届かなくても、あなたの中から外へ出たことは残ります。'}))}});
+  const box=el('article',{style:'margin-top:18px'},el('h3',{textContent:'言えなかった言葉',style:'margin-top:0'}),d,b);L.append(box)}
+ L.scrollTop=0;
+}
+$('start').onclick=next;
+$('back').onclick=()=>{const out=(S.v=='session'||S.v=='sos')&&S.i==0;clearInterval(timer);if(out)S.v=S.from||'night';S.i--;render();if(out&&S.v=='diary')$('diary').scrollTop=S.top||0};
+$('tonight').onclick=()=>{S.v='night';render();$('night').scrollTop=0};
+const read=()=>{S.v='diary';S.i=-1;shown=30;render();$('diary').scrollTop=0};
+$('dback').onclick=()=>{S.v='night';render();$('night').scrollTop=0};
+$('rback').onclick=()=>{flushCage();S.v='night';render();$('night').scrollTop=0};
+$('rfeed').onclick=()=>hut?.crumb();$('rpat').onclick=()=>hut?.pat();
+addEventListener('pagehide',flushCage);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCage()});
+$('sos1').onclick=$('sos2').onclick=openSos;
+$('nhome').onclick=()=>{S.v='';S.i=-1;render()};
+const ro=new ResizeObserver(()=>{if(S.v=='night')chart(series(),clock().k)});ro.observe($('nchart'));
+let tick=JSON.stringify(clock());setInterval(()=>{const t=JSON.stringify(clock());if(t!=tick){tick=t;banner();refresh()}},30000);
+document.querySelectorAll('.helpbtn').forEach(b=>b.onclick=()=>$('help').showModal());
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('logbtn').onclick=()=>{
+ $('log').replaceChildren(...nodes().slice(0,S.i+1).filter(n=>n.t||(n.k=='one'&&ans()[n.id]!=null)).map(n=>n.t?el('p',{},el('b',{textContent:C[n.w].n}),el('br'),n.t):el('p',{},el('b',{textContent:'あなた'}),el('br'),n.o.find(x=>x[0]===ans()[n.id])?.[1]||'')));
+ $('logd').showModal();
+};
+const boot=d=>{if(d&&d.S)S=d.S;render()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+const pre=['jonathan','miriam','hall_b','hall','jonathan_n','miriam_s','poppo','poppo_big','rally','down','mail','sleep','c_n','c_w','c_y','c_s','c_b','blue','j_n','j_s','j_w','j_a','j_p','m_n','m_s','m_b','p_n'].map(n=>{const i=new Image();i.src=src(n);return i});
+banner();
+if(LOCAL)$('keep').textContent='「夜の議会」「緊急議会」「ポッポの部屋」の記録は、このブラウザの中にだけ保存され、作者には送られません。同じ端末とブラウザを使う人には見えるので、見られて困るときは共用の端末で使わないでください。閲覧データを消すと、記録も消えます。緊急議会の下書きと、法案づくりで入力した内容は保存されず、閉じると消えます。医療や専門相談の代わりになるものではありません。';
+connect();
+}
+</script>
+</body>
+</html>
